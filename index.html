@@ -10,9 +10,11 @@
   
   <!-- SheetJS: Client-side Excel & CSV parser/writer -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  
+  <!-- JSZip: Client-side .zip archive reader -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 
   <style>
-    /* Minimal custom layout tweaks */
     .tool-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -26,14 +28,21 @@
       margin-bottom: 0;
     }
     dialog article {
-      min-width: min(600px, 90vw);
+      min-width: min(720px, 92vw);
     }
     .status-box {
       padding: 0.75rem;
       border-radius: var(--pico-border-radius);
       background-color: var(--pico-code-background-color);
       font-family: monospace;
-      font-size: 0.875rem;
+      font-size: 0.85rem;
+      margin-top: 1rem;
+      display: none;
+    }
+    #schema-output {
+      font-family: monospace;
+      font-size: 0.8rem;
+      height: 320px;
       margin-top: 1rem;
       display: none;
     }
@@ -47,75 +56,85 @@
       <p>Browser-based data curation and administrative utilities. <em>All files are processed locally on your machine; no data is uploaded to any server.</em></p>
     </header>
 
-    <!-- DASHBOARD GRID: Add a new <article> card for each tool -->
+    <!-- DASHBOARD GRID -->
     <section class="tool-grid">
       
-      <!-- Tool 1 Card -->
+      <!-- Tool 1 Card: OpenForis FVS & Summary Pipeline -->
       <article>
         <div>
-          <h3>Plot Data Cleaner</h3>
-          <p>Standardizes species codes, checks for missing DBH values, and formats raw field exports.</p>
+          <h3>OpenForis → FVS & Stand Summary</h3>
+          <p>Extracts column schemas now; will process raw OpenForis <code>.zip</code> exports into FVS tables, Brown's fuel loads, and plot summaries.</p>
         </div>
-        <button onclick="openModal('modal-tool-1')">Launch Tool</button>
+        <button onclick="openModal('modal-openforis')">Launch Tool</button>
       </article>
 
-      <!-- Tool 2 Card (Placeholder) -->
+      <!-- Tool 2 Card: Single Spreadsheet Cleaner -->
       <article>
         <div>
-          <h3>CSV Merger</h3>
-          <p>Combines multiple plot or sensor CSV files into a single master Excel workbook.</p>
+          <h3>Quick Spreadsheet Cleaner</h3>
+          <p>Trims whitespace and stamps processing dates onto standalone <code>.xlsx</code> or <code>.csv</code> exports.</p>
         </div>
-        <button class="secondary" onclick="openModal('modal-tool-2')">Launch Tool</button>
+        <button class="secondary" onclick="openModal('modal-cleaner')">Launch Tool</button>
       </article>
 
     </section>
   </main>
 
   <!-- ===================================================================== -->
-  <!-- TOOL 1 MODAL: Working Demo with SheetJS                               -->
+  <!-- TOOL 1 MODAL: OpenForis ZIP Inspector & Processor                     -->
   <!-- ===================================================================== -->
-  <dialog id="modal-tool-1">
+  <dialog id="modal-openforis">
     <article>
       <header>
-        <button aria-label="Close" rel="prev" onclick="closeModal('modal-tool-1')"></button>
-        <h3>Plot Data Cleaner</h3>
+        <button aria-label="Close" rel="prev" onclick="closeModal('modal-openforis')"></button>
+        <h3>OpenForis ZIP Schema Inspector</h3>
       </header>
       
-      <p>Upload a raw <code>.xlsx</code> or <code>.csv</code> file to test the pipeline.</p>
+      <p>Select the raw OpenForis <code>.zip</code> export to extract all sheet names, column headers, and sample values.</p>
       
-      <label for="file-input-1">Select Spreadsheet:</label>
-      <input type="file" id="file-input-1" accept=".xlsx, .xls, .csv">
+      <label for="zip-input">Select OpenForis Archive (<code>.zip</code>):</label>
+      <input type="file" id="zip-input" accept=".zip">
       
-      <div id="status-1" class="status-box"></div>
+      <div id="status-openforis" class="status-box"></div>
+      
+      <textarea id="schema-output" readonly placeholder="Extracted schema will appear here..."></textarea>
 
       <footer>
-        <button class="secondary" onclick="closeModal('modal-tool-1')">Cancel</button>
-        <button id="run-btn-1" onclick="runToolOne()">Process & Download</button>
+        <button class="secondary" onclick="closeModal('modal-openforis')">Close</button>
+        <button id="copy-schema-btn" class="outline" style="display:none;" onclick="copySchema()">Copy to Clipboard</button>
+        <button onclick="inspectOpenForisZip()">Inspect Columns</button>
       </footer>
     </article>
   </dialog>
 
   <!-- ===================================================================== -->
-  <!-- TOOL 2 MODAL: Placeholder for future expansion                        -->
+  <!-- TOOL 2 MODAL: Single Spreadsheet Cleaner                              -->
   <!-- ===================================================================== -->
-  <dialog id="modal-tool-2">
+  <dialog id="modal-cleaner">
     <article>
       <header>
-        <button aria-label="Close" rel="prev" onclick="closeModal('modal-tool-2')"></button>
-        <h3>CSV Merger</h3>
+        <button aria-label="Close" rel="prev" onclick="closeModal('modal-cleaner')"></button>
+        <h3>Quick Spreadsheet Cleaner</h3>
       </header>
-      <p>Ready for custom logic! Add a multi-file input here when you're ready to build this one.</p>
+      
+      <p>Upload a raw <code>.xlsx</code> or <code>.csv</code> file to trim whitespace and stamp today's date.</p>
+      
+      <label for="file-input-cleaner">Select Spreadsheet:</label>
+      <input type="file" id="file-input-cleaner" accept=".xlsx, .xls, .csv">
+      
+      <div id="status-cleaner" class="status-box"></div>
+
       <footer>
-        <button onclick="closeModal('modal-tool-2')">Close</button>
+        <button class="secondary" onclick="closeModal('modal-cleaner')">Cancel</button>
+        <button onclick="runCleaner()">Process & Download</button>
       </footer>
     </article>
   </dialog>
 
   <!-- ===================================================================== -->
-  <!-- JAVASCRIPT LOGIC (Can later be moved to /tools/*.js files)            -->
+  <!-- JAVASCRIPT LOGIC                                                      -->
   <!-- ===================================================================== -->
   <script>
-    // 1. Modal Helper Functions
     function openModal(id) {
       document.getElementById(id).showModal();
     }
@@ -130,35 +149,102 @@
       box.textContent = message;
     }
 
-    // 2. Tool 1: Working SheetJS Pipeline
-    async function runToolOne() {
-      const fileInput = document.getElementById('file-input-1');
+    // 1. OpenForis ZIP Schema Inspector
+    async function inspectOpenForisZip() {
+      const fileInput = document.getElementById('zip-input');
+      const outputBox = document.getElementById('schema-output');
+      const copyBtn = document.getElementById('copy-schema-btn');
       const file = fileInput.files[0];
 
       if (!file) {
-        updateStatus('status-1', '⚠️ Please select a file first.');
+        updateStatus('status-openforis', '⚠️ Please select an OpenForis .zip file first.');
         return;
       }
 
-      updateStatus('status-1', 'Reading file...');
+      updateStatus('status-openforis', 'Unzipping and scanning Excel workbooks...');
+      outputBox.style.display = 'none';
+      copyBtn.style.display = 'none';
 
       try {
-        // Read file into memory as an ArrayBuffer
+        const zip = await JSZip.loadAsync(file);
+        const schemaSummary = {};
+
+        // Sort filenames so 01_plot comes before 02_, etc.
+        const filenames = Object.keys(zip.files).sort();
+
+        for (const filename of filenames) {
+          const zipEntry = zip.files[filename];
+          // Skip folders, hidden macOS files, and non-Excel files
+          if (zipEntry.dir || filename.startsWith('__MACOSX') || !filename.endsWith('.xlsx')) {
+            continue;
+          }
+
+          const buffer = await zipEntry.async('arraybuffer');
+          const workbook = XLSX.read(buffer);
+          
+          schemaSummary[filename] = {};
+
+          for (const sheetName of workbook.SheetNames) {
+            const worksheet = workbook.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+            
+            // Grab column headers and first non-empty sample value for each column
+            const columnsWithSample = {};
+            if (rows.length > 0) {
+              const headers = Object.keys(rows[0]);
+              for (const col of headers) {
+                const sampleRow = rows.find(r => r[col] !== "" && r[col] !== null && r[col] !== undefined);
+                columnsWithSample[col] = sampleRow ? sampleRow[col] : "(empty)";
+              }
+            }
+
+            schemaSummary[filename][sheetName] = {
+              rowCount: rows.length,
+              columnsAndSampleValue: columnsWithSample
+            };
+          }
+        }
+
+        const formattedOutput = JSON.stringify(schemaSummary, null, 2);
+        outputBox.value = formattedOutput;
+        outputBox.style.display = 'block';
+        copyBtn.style.display = 'inline-block';
+        updateStatus('status-openforis', `✅ Scanned ${Object.keys(schemaSummary).length} Excel files. Click "Copy to Clipboard" and paste below!`);
+
+      } catch (err) {
+        console.error(err);
+        updateStatus('status-openforis', `❌ Error reading zip: ${err.message}`);
+      }
+    }
+
+    function copySchema() {
+      const outputBox = document.getElementById('schema-output');
+      outputBox.select();
+      navigator.clipboard.writeText(outputBox.value);
+      updateStatus('status-openforis', '📋 Copied schema JSON to clipboard!');
+    }
+
+    // 2. Quick Spreadsheet Cleaner
+    async function runCleaner() {
+      const fileInput = document.getElementById('file-input-cleaner');
+      const file = fileInput.files[0];
+
+      if (!file) {
+        updateStatus('status-cleaner', '⚠️ Please select a file first.');
+        return;
+      }
+
+      updateStatus('status-cleaner', 'Reading file...');
+
+      try {
         const data = await file.arrayBuffer();
-        
-        // Parse workbook with SheetJS
         const workbook = XLSX.read(data);
         const firstSheetName = workbook.SheetNames[0];
         const worksheet = workbook.Sheets[firstSheetName];
 
-        // Convert sheet to an array of JavaScript objects (each object = 1 row)
         let rows = XLSX.utils.sheet_to_json(worksheet);
-        updateStatus('status-1', `Loaded ${rows.length} rows. Processing...`);
+        updateStatus('status-cleaner', `Loaded ${rows.length} rows. Processing...`);
 
-        // -----------------------------------------------------------------
-        // CUSTOM FORESTRY LOGIC GOES HERE
-        // Example transformation: trim whitespace on strings & add a flag
-        // -----------------------------------------------------------------
         const processedRows = rows.map(row => {
           const cleanRow = {};
           for (const [key, value] of Object.entries(row)) {
@@ -167,22 +253,19 @@
           cleanRow['Processed_Date'] = new Date().toISOString().split('T')[0];
           return cleanRow;
         });
-        // -----------------------------------------------------------------
 
-        // Convert processed objects back into a new worksheet & workbook
         const newWorksheet = XLSX.utils.json_to_sheet(processedRows);
         const newWorkbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(newWorkbook, newWorksheet, "Cleaned_Data");
 
-        // Trigger browser download
         const outputFilename = `CLEANED_${file.name.replace(/\.[^/.]+$/, "")}.xlsx`;
         XLSX.writeFile(newWorkbook, outputFilename);
 
-        updateStatus('status-1', `✅ Done! Downloaded ${outputFilename}`);
+        updateStatus('status-cleaner', `✅ Done! Downloaded ${outputFilename}`);
 
       } catch (err) {
         console.error(err);
-        updateStatus('status-1', `❌ Error: ${err.message}`);
+        updateStatus('status-cleaner', `❌ Error: ${err.message}`);
       }
     }
   </script>
