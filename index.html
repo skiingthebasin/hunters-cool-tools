@@ -75,7 +75,7 @@
     }
 
     /* =====================================================================
-       PORTRAIT MAP MACHINE (Skiing-the-Basin Inspired Topographic Layout)
+       PORTRAIT MAP MACHINE
        ===================================================================== */
     .map-workspace {
       display: grid;
@@ -191,7 +191,7 @@
     }
     #map-coord-pill {
       position: absolute;
-      bottom: 26px;
+      bottom: 28px;
       left: 10px;
       z-index: 1000;
       background: rgba(28, 30, 29, 0.85);
@@ -204,8 +204,8 @@
     }
     #map-legend {
       position: absolute;
-      bottom: 24px;
-      right: 10px;
+      bottom: 14px;
+      right: 12px;
       z-index: 1000;
       background: rgba(250, 248, 242, 0.95);
       color: #1c1e1d;
@@ -242,6 +242,23 @@
     .leaflet-reset-btn:hover {
       background: #f4f4f4;
     }
+
+    /* Clean Cartographic Mode during PNG Capture (hides interactive UI widgets) */
+    #map-capture-frame.exporting-clean .leaflet-control-zoom,
+    #map-capture-frame.exporting-clean .leaflet-control-layers,
+    #map-capture-frame.exporting-clean .leaflet-reset-control,
+    #map-capture-frame.exporting-clean .leaflet-control-attribution,
+    #map-capture-frame.exporting-clean #map-coord-pill {
+      display: none !important;
+    }
+    #map-capture-frame.exporting-clean #map-title-overlay {
+      left: 12px;
+      right: 52px;
+    }
+    #map-capture-frame.exporting-clean .leaflet-control-scale {
+      margin-bottom: 14px !important;
+      margin-left: 12px !important;
+    }
   </style>
 </head>
 <body>
@@ -259,7 +276,7 @@
       <article>
         <div>
           <h3>1. OpenForis → FVS & Stand Summaries</h3>
-          <p>Processes raw OpenForis <code>.zip</code> exports into an FVS database workbook (<code>FVS_StandInit</code> & <code>FVS_TreeInit</code> with <code>BAF = -10</code> and <code>INV_PLOT_SIZE = 50</code>) plus a separate GIS-ready Stand & Fuel Summary Excel file.</p>
+          <p>Processes raw OpenForis <code>.zip</code> exports into an FVS database workbook (<code>FVS_StandInit</code>, <code>FVS_PlotInit</code>, & <code>FVS_TreeInit</code> with <code>BAF = -10</code> and <code>INV_PLOT_SIZE = 50</code>) plus a separate GIS-ready Stand & Fuel Summary Excel file.</p>
         </div>
         <button onclick="openModal('modal-openforis')">Launch FVS & Summary Tool</button>
       </article>
@@ -268,7 +285,7 @@
       <article>
         <div>
           <h3>2. Little Valley Coverage Map Machine</h3>
-          <p>Portrait cartographic viewer for Little Valley plot metrics (BA, TPA, SDI, QMD, Surface Fuels). Auto-zooms to the station layout and exports ArcGIS <code>.geojson</code> layers or portrait <code>.png</code> maps.</p>
+          <p>Portrait cartographic viewer for Little Valley plot metrics (BA, TPA, SDI, QMD, Canopy Cover, Surface Fuels). Auto-zooms to the station layout and exports ArcGIS <code>.geojson</code> layers or clean portrait <code>.png</code> maps.</p>
         </div>
         <button class="secondary" onclick="openMapModal()">Launch Map Machine</button>
       </article>
@@ -358,6 +375,7 @@
             <select id="map-metric" onchange="updateMapLayer()">
               <option value="Live_BA_SqFt">Live Basal Area (ft²/ac)</option>
               <option value="Live_TPA">Live Trees Per Acre (TPA)</option>
+              <option value="Canopy_Pct">Canopy Cover (%)</option>
               <option value="Additive_SDI">Additive SDI</option>
               <option value="Reineke_SDI">Reineke's SDI</option>
               <option value="Live_QMD_In">Quadratic Mean Diameter (in)</option>
@@ -388,7 +406,7 @@
 
           <div class="plot-inspector-card" id="plot-inspector">
             <h5>Plot Inspector</h5>
-            Click any plot circle on the map to inspect its stand structure, elevation, and fuel profile.
+            Click any plot circle on the map to inspect its stand structure, canopy cover, elevation, and fuel profile.
           </div>
 
           <div id="map-status" class="status-box" style="margin-top:0;"></div>
@@ -412,7 +430,7 @@
       <footer>
         <button class="secondary" onclick="closeModal('modal-map')">Close</button>
         <button class="outline" onclick="exportGeoJSON()">🌐 Export ArcGIS GeoJSON</button>
-        <button onclick="exportMapPng()">🖼️ Export Portrait Map (.png)</button>
+        <button onclick="exportMapPng()">🖼️ Export Clean Map (.png)</button>
       </footer>
     </article>
   </dialog>
@@ -438,7 +456,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // TRIMMED FVS COLUMNS (Only populated fields — FVS defaults the rest)
+    // TRIMMED FVS COLUMNS (FVS_StandInit, FVS_PlotInit, FVS_TreeInit)
     // -----------------------------------------------------------------------
     const FVS_STANDINIT_COLS = [
       'STAND_ID', 'VARIANT', 'INV_YEAR', 'PROJECT_NAME', 'LATITUDE', 'LONGITUDE',
@@ -449,8 +467,12 @@
       'FUEL_LITTER', 'FUEL_DUFF'
     ];
 
+    const FVS_PLOTINIT_COLS = [
+      'STAND_ID', 'PLOT_ID', 'STANDPLOT_ID', ...FVS_STANDINIT_COLS.slice(1)
+    ];
+
     const FVS_TREEINIT_COLS = [
-      'STAND_ID', 'PLOT_ID', 'TREE_ID', 'TAG_ID', 'TREE_COUNT', 'HISTORY',
+      'STAND_ID', 'PLOT_ID', 'STANDPLOT_ID', 'TREE_ID', 'TAG_ID', 'TREE_COUNT', 'HISTORY',
       'SPECIES', 'DIAMETER', 'DIAMETER_HT', 'HT', 'HT_TO_LIVE_CROWN', 'CRRATIO'
     ];
 
@@ -512,13 +534,18 @@
       return Number.isFinite(n) ? n : fallback;
     }
 
-    // Data QA Rule: Any tree DBH > 100" is a decimal shift error -> divide by 10
     function sanitizeDbh(rawVal) {
       const d = num(rawVal, 0);
       if (d > 100) {
         return { dbh: d / 10, fixed: true, original: d };
       }
       return { dbh: d, fixed: false, original: d };
+    }
+
+    function sanitizeCanopy(rawVal) {
+      if (rawVal === '' || rawVal === null || rawVal === undefined) return '';
+      const c = num(rawVal, 0);
+      return c > 100 ? 100 : Math.max(0, c);
     }
 
     function mapSpecies(raw) {
@@ -712,12 +739,16 @@
           fuelLookupByPlot[pid] = fuelRecord;
         }
 
-        // 2. Build FVS_StandInit (BAF = -10, INV_PLOT_SIZE = 50)
-        const fvsStandInit = plots.map(p => {
+        // 2. Build FVS_StandInit & FVS_PlotInit (PLOT_ID = actual plot number)
+        const fvsStandInit = [];
+        const fvsPlotInit = [];
+
+        for (const p of plots) {
           const pid = normPlot(p.plot_number);
           const f = fuelLookupByPlot[pid] || {};
           const b = f._bins || {};
-          return {
+
+          const standRow = {
             STAND_ID: pid,
             VARIANT: 'WS',
             INV_YEAR: parseYear(p.date),
@@ -751,9 +782,18 @@
             FUEL_LITTER: f.Litter_TPAc ?? 0,
             FUEL_DUFF: f.Duff_TPAc ?? 0
           };
-        });
+          fvsStandInit.push(standRow);
 
-        // 3. Build FVS_TreeInit (Blank TREE_COUNT for >= 4.5" DBH + DBH > 100" decimal fix)
+          const plotRow = {
+            STAND_ID: pid,
+            PLOT_ID: pid,
+            STANDPLOT_ID: `${pid}_${pid}`,
+            ...standRow
+          };
+          fvsPlotInit.push(plotRow);
+        }
+
+        // 3. Build FVS_TreeInit (PLOT_ID = actual plot number, blank TREE_COUNT for >= 4.5" DBH)
         const fvsTreeInit = [];
         let treeSeq = 1;
         const dbhCorrections = [];
@@ -777,7 +817,8 @@
           const status = String(t.status ?? 'L').trim().toUpperCase();
           fvsTreeInit.push({
             STAND_ID: pid,
-            PLOT_ID: 1,
+            PLOT_ID: pid,
+            STANDPLOT_ID: `${pid}_${pid}`,
             TREE_ID: treeSeq++,
             TAG_ID: t.tag_num !== '' ? t.tag_num : '',
             TREE_COUNT: '',
@@ -802,7 +843,8 @@
 
           fvsTreeInit.push({
             STAND_ID: pid,
-            PLOT_ID: 1,
+            PLOT_ID: pid,
+            STANDPLOT_ID: `${pid}_${pid}`,
             TREE_ID: treeSeq++,
             TAG_ID: '',
             TREE_COUNT: count,
@@ -816,7 +858,7 @@
           });
         }
 
-        // 4. Stand Summaries (uses sanitized DBH values)
+        // 4. Stand Summaries (includes Canopy_Pct from 01_plot.xlsx)
         const overallMap = {};
         const speciesMap = {};
         const sizeClassMap = {};
@@ -830,6 +872,7 @@
             Aspect: p.aspect || '',
             Slope_Pct: num(p.slope, 0),
             Elev_Ft: num(p.elevation, ''),
+            Canopy_Pct: sanitizeCanopy(p.canopy),
             Live_TPA: 0,
             Live_BA_SqFt: 0,
             Live_Additive_SDI: 0,
@@ -844,7 +887,7 @@
           if (!pid || dbh < cfg.minDbh) continue;
 
           if (!overallMap[pid]) {
-            overallMap[pid] = { Plot_ID: pid, Latitude: '', Longitude: '', Aspect: '', Slope_Pct: 0, Elev_Ft: '', Live_TPA: 0, Live_BA_SqFt: 0, Live_Additive_SDI: 0, Dead_TPA: 0, Dead_BA_SqFt: 0 };
+            overallMap[pid] = { Plot_ID: pid, Latitude: '', Longitude: '', Aspect: '', Slope_Pct: 0, Elev_Ft: '', Canopy_Pct: '', Live_TPA: 0, Live_BA_SqFt: 0, Live_Additive_SDI: 0, Dead_TPA: 0, Dead_BA_SqFt: 0 };
           }
 
           const status = String(t.status ?? 'L').trim().toUpperCase();
@@ -929,7 +972,7 @@
           };
         });
 
-        generatedFvsData = { fvsStandInit, fvsTreeInit };
+        generatedFvsData = { fvsStandInit, fvsPlotInit, fvsTreeInit };
         generatedSummaries = {
           overall: summaryOverall,
           species: summaryBySpecies,
@@ -950,8 +993,8 @@
         updateStatus(
           'status-openforis',
           `✅ Processed ${plots.length} plots (${geoCount} with GPS coordinates) & ${fvsTreeInit.length} FVS tree/regen records.\n` +
-          `• FVS_StandInit: BAF = -${overstoryTpaFactor}, INV_PLOT_SIZE = ${regenSubplotInverse}, BRK_DBH = ${cfg.minDbh}\n` +
-          `• FVS_TreeInit: TREE_COUNT blank for overstory (≥${cfg.minDbh}"); raw subplot count kept for regen.` +
+          `• FVS Workbook includes: FVS_StandInit, FVS_PlotInit, and FVS_TreeInit (PLOT_ID = plot_number)\n` +
+          `• BAF = -${overstoryTpaFactor}, INV_PLOT_SIZE = ${regenSubplotInverse}, BRK_DBH = ${cfg.minDbh}` +
           qaNote
         );
 
@@ -965,6 +1008,7 @@
       if (!generatedFvsData) return;
       const outWb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedFvsData.fvsStandInit, { header: FVS_STANDINIT_COLS }), 'FVS_StandInit');
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedFvsData.fvsPlotInit, { header: FVS_PLOTINIT_COLS }), 'FVS_PlotInit');
       XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedFvsData.fvsTreeInit, { header: FVS_TREEINIT_COLS }), 'FVS_TreeInit');
       const timestamp = new Date().toISOString().split('T')[0];
       XLSX.writeFile(outWb, `Whittell_FVS_Input_${timestamp}.xlsx`);
@@ -1054,7 +1098,7 @@
         const ResetControl = L.Control.extend({
           options: { position: 'topleft' },
           onAdd: function() {
-            const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+            const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-reset-control');
             const btn = L.DomUtil.create('a', 'leaflet-reset-btn', container);
             btn.innerHTML = '⌂';
             btn.title = 'Zoom to Little Valley Plots';
@@ -1160,7 +1204,7 @@
         marker.on('click', () => {
           document.getElementById('plot-inspector').innerHTML = `
             <h5>Plot ${p.Plot_ID} · Elev ${p.Elev_Ft || 'N/A'} ft</h5>
-            <b>Aspect / Slope:</b> ${p.Aspect || '—'} / ${p.Slope_Pct ?? 0}%<br>
+            <b>Aspect / Slope:</b> ${p.Aspect || '—'} / ${p.Slope_Pct ?? 0}% · <b>Canopy:</b> ${p.Canopy_Pct !== '' ? p.Canopy_Pct + '%' : 'N/A'}<br>
             <b>Live BA:</b> ${p.Live_BA_SqFt ?? 0} ft²/ac · <b>TPA:</b> ${p.Live_TPA ?? 0}<br>
             <b>QMD:</b> ${p.Live_QMD_In ?? 0}" · <b>Add. SDI:</b> ${p.Additive_SDI ?? 0}<br>
             <b>Dead BA:</b> ${p.Dead_BA_SqFt ?? 0} ft²/ac (${p.Dead_TPA ?? 0} TPA)<br>
@@ -1227,8 +1271,13 @@
 
     async function exportMapPng() {
       const frame = document.getElementById('map-capture-frame');
-      updateStatus('map-status', '⏳ Rendering high-resolution portrait PNG...');
+      updateStatus('map-status', '⏳ Rendering clean portrait map PNG...');
+
+      // Hide all interactive UI buttons, layer toggles, and cursor pills during capture
+      frame.classList.add('exporting-clean');
+
       try {
+        await new Promise(r => setTimeout(r, 80));
         const canvas = await html2canvas(frame, { useCORS: true, scale: 2 });
         const link = document.createElement('a');
         const metricKey = document.getElementById('map-metric').value;
@@ -1236,9 +1285,11 @@
         link.download = `LittleValley_${metricKey}_${timestamp}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
-        updateStatus('map-status', '✅ Portrait map image exported!');
+        updateStatus('map-status', '✅ Clean portrait map image exported!');
       } catch (err) {
         updateStatus('map-status', `❌ PNG export error (try switching basemap if tiles blocked CORS): ${err.message}`);
+      } finally {
+        frame.classList.remove('exporting-clean');
       }
     }
   </script>
