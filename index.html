@@ -142,7 +142,6 @@
       height: 100%;
       width: 100%;
     }
-    /* Crisp Topographic Map Header Banner */
     #map-title-overlay {
       position: absolute;
       top: 12px;
@@ -170,7 +169,6 @@
       color: #4f5451;
       font-family: monospace;
     }
-    /* North Arrow Badge */
     #map-north-arrow {
       position: absolute;
       top: 12px;
@@ -191,7 +189,6 @@
       line-height: 1;
       pointer-events: none;
     }
-    /* Live Coordinate Readout Pill (Bottom-Left) */
     #map-coord-pill {
       position: absolute;
       bottom: 26px;
@@ -205,7 +202,6 @@
       font-size: 0.72rem;
       pointer-events: none;
     }
-    /* Cartographic Legend Card (Bottom-Right) */
     #map-legend {
       position: absolute;
       bottom: 24px;
@@ -516,6 +512,15 @@
       return Number.isFinite(n) ? n : fallback;
     }
 
+    // Data QA Rule: Any tree DBH > 100" is a decimal shift error -> divide by 10
+    function sanitizeDbh(rawVal) {
+      const d = num(rawVal, 0);
+      if (d > 100) {
+        return { dbh: d / 10, fixed: true, original: d };
+      }
+      return { dbh: d, fixed: false, original: d };
+    }
+
     function mapSpecies(raw) {
       if (!raw) return 'OT';
       const clean = String(raw).trim().toLowerCase();
@@ -748,13 +753,17 @@
           };
         });
 
-        // 3. Build FVS_TreeInit (Blank TREE_COUNT for >= 4.5" DBH)
+        // 3. Build FVS_TreeInit (Blank TREE_COUNT for >= 4.5" DBH + DBH > 100" decimal fix)
         const fvsTreeInit = [];
         let treeSeq = 1;
+        const dbhCorrections = [];
 
         for (const t of trees) {
           const pid = normPlot(t.plot_number);
-          const dbh = num(t.dbh, 0);
+          const { dbh, fixed, original } = sanitizeDbh(t.dbh);
+          if (fixed) {
+            dbhCorrections.push(`Plot ${pid} (Tag ${t.tag_num || 'N/A'}): ${original}" → ${round(dbh, 1)}"`);
+          }
           const sp = mapSpecies(t.species);
           if (!pid || dbh < cfg.minDbh || !sp) continue;
 
@@ -807,7 +816,7 @@
           });
         }
 
-        // 4. Stand Summaries
+        // 4. Stand Summaries (uses sanitized DBH values)
         const overallMap = {};
         const speciesMap = {};
         const sizeClassMap = {};
@@ -831,7 +840,7 @@
 
         for (const t of trees) {
           const pid = normPlot(t.plot_number);
-          const dbh = num(t.dbh, 0);
+          const { dbh } = sanitizeDbh(t.dbh);
           if (!pid || dbh < cfg.minDbh) continue;
 
           if (!overallMap[pid]) {
@@ -933,11 +942,17 @@
         document.getElementById('download-bar').style.display = 'flex';
         const geoCount = mergedMapData.filter(r => r.Latitude !== '' && r.Longitude !== '').length;
 
+        let qaNote = '';
+        if (dbhCorrections.length > 0) {
+          qaNote = `\n🔧 QA Auto-Fix (DBH > 100" ÷ 10): ${dbhCorrections.length} tree(s) corrected [${dbhCorrections.join('; ')}]`;
+        }
+
         updateStatus(
           'status-openforis',
           `✅ Processed ${plots.length} plots (${geoCount} with GPS coordinates) & ${fvsTreeInit.length} FVS tree/regen records.\n` +
           `• FVS_StandInit: BAF = -${overstoryTpaFactor}, INV_PLOT_SIZE = ${regenSubplotInverse}, BRK_DBH = ${cfg.minDbh}\n` +
-          `• FVS_TreeInit: TREE_COUNT blank for overstory (≥${cfg.minDbh}"); raw subplot count kept for regen.`
+          `• FVS_TreeInit: TREE_COUNT blank for overstory (≥${cfg.minDbh}"); raw subplot count kept for regen.` +
+          qaNote
         );
 
       } catch (err) {
@@ -995,7 +1010,6 @@
 
     function openMapModal() {
       openModal('modal-map');
-      // Wait for <dialog> layout to settle so Leaflet calculates exact portrait dimensions
       requestAnimationFrame(() => {
         setTimeout(() => {
           initLeafletMap();
@@ -1010,7 +1024,6 @@
 
     function initLeafletMap() {
       if (!leafletMap) {
-        // Default portrait view centered tightly on Little Valley (39.261° N, -119.875° W)
         leafletMap = L.map('little-valley-map', { preferCanvas: true }).setView([39.261, -119.875], 14);
 
         const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
@@ -1028,7 +1041,6 @@
           crossOrigin: true
         });
 
-        // Default to crisp topographic contour map matching Skiing the Basin aesthetic
         openTopo.addTo(leafletMap);
 
         L.control.layers({
@@ -1039,7 +1051,6 @@
 
         L.control.scale({ imperial: true, metric: false, position: 'bottomleft' }).addTo(leafletMap);
 
-        // Home/Reset Zoom Button (⌂)
         const ResetControl = L.Control.extend({
           options: { position: 'topleft' },
           onAdd: function() {
@@ -1057,7 +1068,6 @@
         });
         leafletMap.addControl(new ResetControl());
 
-        // Live coordinate readout on cursor move
         leafletMap.on('mousemove', (e) => {
           document.getElementById('map-coord-pill').textContent = formatDegMin(e.latlng.lat, e.latlng.lng);
         });
@@ -1103,7 +1113,6 @@
 
       plotLayerGroup.clearLayers();
 
-      // Filter to valid Tahoe/Carson Range coordinates (prevents bad GPS spikes like Plot 112 from zooming out to the whole planet)
       const allGeoPlots = mapPlotRecords.filter(r => {
         const lat = parseFloat(r.Latitude);
         const lon = parseFloat(r.Longitude);
