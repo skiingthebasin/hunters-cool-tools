@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>University Research Forest - Data Tools</title>
+  <title>Whittell Research Forest - Data Tools</title>
   
-  <!-- Pico.css: Classless CSS framework for clean UI out of the box -->
+  <!-- Pico.css: Clean classless styling -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
   
-  <!-- SheetJS: Client-side Excel & CSV parser/writer -->
+  <!-- SheetJS: Client-side Excel/CSV parser & writer -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   
   <!-- JSZip: Client-side .zip archive reader -->
@@ -17,7 +17,7 @@
   <style>
     .tool-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 1.5rem;
       margin-top: 2rem;
     }
@@ -28,23 +28,32 @@
       margin-bottom: 0;
     }
     dialog article {
-      min-width: min(720px, 92vw);
+      min-width: min(760px, 94vw);
     }
     .status-box {
-      padding: 0.75rem;
+      padding: 0.85rem;
       border-radius: var(--pico-border-radius);
       background-color: var(--pico-code-background-color);
       font-family: monospace;
       font-size: 0.85rem;
       margin-top: 1rem;
+      white-space: pre-wrap;
       display: none;
     }
-    #schema-output {
-      font-family: monospace;
-      font-size: 0.8rem;
-      height: 320px;
-      margin-top: 1rem;
-      display: none;
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+    .settings-grid label {
+      font-size: 0.85rem;
+      margin-bottom: 0;
+    }
+    .settings-grid input {
+      margin-bottom: 0.25rem;
+      padding: 0.4rem 0.6rem;
+      font-size: 0.9rem;
     }
   </style>
 </head>
@@ -52,8 +61,8 @@
 
   <main class="container">
     <header>
-      <h1>🌲 Research Forest Data Hub</h1>
-      <p>Browser-based data curation and administrative utilities. <em>All files are processed locally on your machine; no data is uploaded to any server.</em></p>
+      <h1>🌲 Whittell Research Forest — Data Hub</h1>
+      <p>Browser-based data curation and forestry utilities. <em>All files are processed 100% locally in your browser; no university data leaves your machine.</em></p>
     </header>
 
     <!-- DASHBOARD GRID -->
@@ -63,46 +72,71 @@
       <article>
         <div>
           <h3>OpenForis → FVS & Stand Summary</h3>
-          <p>Extracts column schemas now; will process raw OpenForis <code>.zip</code> exports into FVS tables, Brown's fuel loads, and plot summaries.</p>
+          <p>Processes raw OpenForis <code>.zip</code> exports into <code>FVS_StandInit</code>, <code>FVS_TreeInit</code>, Brown's surface fuel loads (tons/ac), and plot-level TPA, BA, and SDI tables.</p>
         </div>
-        <button onclick="openModal('modal-openforis')">Launch Tool</button>
+        <button onclick="openModal('modal-openforis')">Launch Processor</button>
       </article>
 
-      <!-- Tool 2 Card: Single Spreadsheet Cleaner -->
+      <!-- Tool 2 Card: Quick Spreadsheet Cleaner -->
       <article>
         <div>
           <h3>Quick Spreadsheet Cleaner</h3>
           <p>Trims whitespace and stamps processing dates onto standalone <code>.xlsx</code> or <code>.csv</code> exports.</p>
         </div>
-        <button class="secondary" onclick="openModal('modal-cleaner')">Launch Tool</button>
+        <button class="secondary" onclick="openModal('modal-cleaner')">Launch Cleaner</button>
       </article>
 
     </section>
   </main>
 
   <!-- ===================================================================== -->
-  <!-- TOOL 1 MODAL: OpenForis ZIP Inspector & Processor                     -->
+  <!-- TOOL 1 MODAL: OpenForis FVS & Stand Summary Processor                 -->
   <!-- ===================================================================== -->
   <dialog id="modal-openforis">
     <article>
       <header>
         <button aria-label="Close" rel="prev" onclick="closeModal('modal-openforis')"></button>
-        <h3>OpenForis ZIP Schema Inspector</h3>
+        <h3>OpenForis → FVS & Stand Summary Processor</h3>
       </header>
       
-      <p>Select the raw OpenForis <code>.zip</code> export to extract all sheet names, column headers, and sample values.</p>
-      
-      <label for="zip-input">Select OpenForis Archive (<code>.zip</code>):</label>
+      <label for="zip-input"><strong>1. Select OpenForis Export Archive (<code>.zip</code>):</strong></label>
       <input type="file" id="zip-input" accept=".zip">
+
+      <details>
+        <summary><strong>2. Protocol Constants & Transect Lengths</strong> (Pre-set to Whittell defaults)</summary>
+        <div class="settings-grid">
+          <label>Overstory Plot Acres
+            <input type="number" id="cfg-overstory-ac" value="0.1" step="0.01">
+          </label>
+          <label>Min Overstory DBH (in)
+            <input type="number" id="cfg-min-dbh" value="4.5" step="0.1">
+          </label>
+          <label>Regen Subplot Acres
+            <input type="number" id="cfg-regen-ac" value="0.02" step="0.005">
+          </label>
+          <label>1-hr Transect (ft)
+            <input type="number" id="cfg-len-1hr" value="6" step="0.1">
+          </label>
+          <label>10-hr Transect (ft)
+            <input type="number" id="cfg-len-10hr" value="6" step="0.1">
+          </label>
+          <label>100-hr Transect (ft)
+            <input type="number" id="cfg-len-100hr" value="10" step="0.1">
+          </label>
+          <label>1000-hr Transect (ft)
+            <input type="number" id="cfg-len-1000hr" value="37.2" step="0.1">
+          </label>
+          <label>Summary DBH Class (in)
+            <input type="number" id="cfg-dbh-bin" value="2" step="1">
+          </label>
+        </div>
+      </details>
       
       <div id="status-openforis" class="status-box"></div>
-      
-      <textarea id="schema-output" readonly placeholder="Extracted schema will appear here..."></textarea>
 
       <footer>
         <button class="secondary" onclick="closeModal('modal-openforis')">Close</button>
-        <button id="copy-schema-btn" class="outline" style="display:none;" onclick="copySchema()">Copy to Clipboard</button>
-        <button onclick="inspectOpenForisZip()">Inspect Columns</button>
+        <button id="run-openforis-btn" onclick="processOpenForisZip()">Process & Download Workbook</button>
       </footer>
     </article>
   </dialog>
@@ -116,14 +150,10 @@
         <button aria-label="Close" rel="prev" onclick="closeModal('modal-cleaner')"></button>
         <h3>Quick Spreadsheet Cleaner</h3>
       </header>
-      
       <p>Upload a raw <code>.xlsx</code> or <code>.csv</code> file to trim whitespace and stamp today's date.</p>
-      
       <label for="file-input-cleaner">Select Spreadsheet:</label>
       <input type="file" id="file-input-cleaner" accept=".xlsx, .xls, .csv">
-      
       <div id="status-cleaner" class="status-box"></div>
-
       <footer>
         <button class="secondary" onclick="closeModal('modal-cleaner')">Cancel</button>
         <button onclick="runCleaner()">Process & Download</button>
@@ -132,16 +162,11 @@
   </dialog>
 
   <!-- ===================================================================== -->
-  <!-- JAVASCRIPT LOGIC                                                      -->
+  <!-- FORESTRY & DATA CURATION LOGIC                                        -->
   <!-- ===================================================================== -->
   <script>
-    function openModal(id) {
-      document.getElementById(id).showModal();
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).close();
-    }
+    function openModal(id) { document.getElementById(id).showModal(); }
+    function closeModal(id) { document.getElementById(id).close(); }
 
     function updateStatus(elementId, message) {
       const box = document.getElementById(elementId);
@@ -149,101 +174,502 @@
       box.textContent = message;
     }
 
-    // 1. OpenForis ZIP Schema Inspector
-    async function inspectOpenForisZip() {
-      const fileInput = document.getElementById('zip-input');
-      const outputBox = document.getElementById('schema-output');
-      const copyBtn = document.getElementById('copy-schema-btn');
-      const file = fileInput.files[0];
+    // -----------------------------------------------------------------------
+    // FORESTRY LOOKUP TABLES & CONSTANTS
+    // -----------------------------------------------------------------------
+    const ASPECT_TO_DEG = {
+      'N': 0, 'NNE': 22.5, 'NE': 45, 'ENE': 67.5,
+      'E': 90, 'ESE': 112.5, 'SE': 135, 'SSE': 157.5,
+      'S': 180, 'SSW': 202.5, 'SW': 225, 'WSW': 247.5,
+      'W': 270, 'WNW': 292.5, 'NW': 315, 'NNW': 337.5,
+      'FLAT': -1, 'NONE': -1
+    };
 
+    // Map OpenForis lowercase codes to standard FVS / USDA PLANTS codes
+    const SPECIES_MAP = {
+      'jp': 'JP',   // Jeffrey pine
+      'pp': 'PP',   // Ponderosa pine
+      'sp': 'SP',   // Sugar pine
+      'lp': 'LP',   // Lodgepole pine
+      'wp': 'WP',   // Western white pine
+      'wf': 'WF',   // White fir
+      'rf': 'RF',   // Red fir
+      'ic': 'IC',   // Incense cedar
+      'mh': 'MH',   // Mountain hemlock
+      'ju': 'WJ',   // Western juniper
+      'qa': 'AS',   // Quaking aspen
+      'bm': 'BM',   // Bigleaf maple
+      'bo': 'BO',   // Black oak
+      'co': 'CY',   // Canyon live oak
+      'ww': 'WI'    // Willow
+    };
+
+    // Van Wagtendonk et al. (1996, 1998) & Brown (1974) Sierra Nevada Fuel Constants
+    // d2 = quadratic mean diameter squared (in^2), s = specific gravity, a = non-horizontal angle factor
+    const FUEL_CONSTANTS_BY_SP = {
+      'JP': { d2_1: 0.0151, d2_10: 0.289, d2_100: 2.76, s_1: 0.53, s_10: 0.54, s_100: 0.53, a_1: 1.13, a_10: 1.13, a_100: 1.13, bd_litter: 2.75, bd_duff: 5.50 },
+      'PP': { d2_1: 0.0151, d2_10: 0.289, d2_100: 2.76, s_1: 0.51, s_10: 0.53, s_100: 0.52, a_1: 1.13, a_10: 1.13, a_100: 1.13, bd_litter: 2.75, bd_duff: 5.50 },
+      'WF': { d2_1: 0.0151, d2_10: 0.289, d2_100: 2.76, s_1: 0.53, s_10: 0.54, s_100: 0.51, a_1: 1.13, a_10: 1.13, a_100: 1.13, bd_litter: 3.10, bd_duff: 6.20 },
+      'RF': { d2_1: 0.0151, d2_10: 0.289, d2_100: 2.76, s_1: 0.54, s_10: 0.54, s_100: 0.51, a_1: 1.13, a_10: 1.13, a_100: 1.13, bd_litter: 3.10, bd_duff: 6.20 },
+      'LP': { d2_1: 0.0151, d2_10: 0.289, d2_100: 2.76, s_1: 0.53, s_10: 0.54, s_100: 0.53, a_1: 1.13, a_10: 1.13, a_100: 1.13, bd_litter: 2.90, bd_duff: 5.80 },
+      'SP': { d2_1: 0.0151, d2_10: 0.289, d2_100: 2.76, s_1: 0.52, s_10: 0.53, s_100: 0.51, a_1: 1.13, a_10: 1.13, a_100: 1.13, bd_litter: 2.65, bd_duff: 5.30 },
+      'IC': { d2_1: 0.0151, d2_10: 0.289, d2_100: 2.76, s_1: 0.56, s_10: 0.56, s_100: 0.54, a_1: 1.13, a_10: 1.13, a_100: 1.13, bd_litter: 3.20, bd_duff: 6.40 },
+      'DEFAULT': { d2_1: 0.0151, d2_10: 0.289, d2_100: 2.76, s_1: 0.53, s_10: 0.54, s_100: 0.52, a_1: 1.13, a_10: 1.13, a_100: 1.13, bd_litter: 2.90, bd_duff: 5.80 }
+    };
+
+    // 1000-hr CWD constants: Sound (A, B) vs Rotten (C, D, E)
+    const CWD_SOUND_SG = 0.40;
+    const CWD_ROTTEN_SG = 0.30;
+    const CWD_ANGLE_FACTOR = 1.00;
+    const BA_CONST = 0.005454154;
+
+    function normPlot(val) {
+      return String(val ?? '').trim();
+    }
+
+    function num(val, fallback = 0) {
+      const n = parseFloat(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function mapSpecies(raw) {
+      if (!raw) return 'OT';
+      const clean = String(raw).trim().toLowerCase();
+      return SPECIES_MAP[clean] || clean.toUpperCase();
+    }
+
+    function parseAspect(val) {
+      if (val === '' || val === null || val === undefined) return '';
+      if (!isNaN(parseFloat(val))) return parseFloat(val);
+      const upper = String(val).trim().toUpperCase();
+      return ASPECT_TO_DEG.hasOwnProperty(upper) ? ASPECT_TO_DEG[upper] : '';
+    }
+
+    function parseYear(dateVal) {
+      if (!dateVal) return new Date().getFullYear();
+      const str = String(dateVal).trim();
+      const match = str.match(/^(\d{4})/);
+      if (match) return parseInt(match[1], 10);
+      const parsed = new Date(str);
+      return isNaN(parsed.getTime()) ? new Date().getFullYear() : parsed.getFullYear();
+    }
+
+    function getSizeClassLabel(dbh, minDbh, binWidth) {
+      // Bins starting at minDbh (e.g. 4.5-6.0, then 6.0-8.0, 8.0-10.0...)
+      if (dbh < 6.0) return `${minDbh.toFixed(1)}-5.9"`;
+      const lower = Math.floor(dbh / binWidth) * binWidth;
+      const upper = lower + binWidth - 0.1;
+      return `${lower.toFixed(1)}-${upper.toFixed(1)}"`;
+    }
+
+    function round(val, decimals = 2) {
+      return Number(Math.round(val + 'e' + decimals) + 'e-' + decimals);
+    }
+
+    // -----------------------------------------------------------------------
+    // MAIN OPENFORIS PIPELINE
+    // -----------------------------------------------------------------------
+    async function processOpenForisZip() {
+      const fileInput = document.getElementById('zip-input');
+      const file = fileInput.files[0];
       if (!file) {
         updateStatus('status-openforis', '⚠️ Please select an OpenForis .zip file first.');
         return;
       }
 
-      updateStatus('status-openforis', 'Unzipping and scanning Excel workbooks...');
-      outputBox.style.display = 'none';
-      copyBtn.style.display = 'none';
+      // Read user-configurable protocol settings
+      const cfg = {
+        overstoryAcres: num(document.getElementById('cfg-overstory-ac').value, 0.1),
+        minDbh: num(document.getElementById('cfg-min-dbh').value, 4.5),
+        regenAcres: num(document.getElementById('cfg-regen-ac').value, 0.02),
+        len1hr: num(document.getElementById('cfg-len-1hr').value, 6),
+        len10hr: num(document.getElementById('cfg-len-10hr').value, 6),
+        len100hr: num(document.getElementById('cfg-len-100hr').value, 10),
+        len1000hr: num(document.getElementById('cfg-len-1000hr').value, 37.2),
+        dbhBin: num(document.getElementById('cfg-dbh-bin').value, 2)
+      };
+
+      const overstoryTpaFactor = 1 / cfg.overstoryAcres; // 10 for 1/10 ac
+      const regenTpaFactor = 1 / cfg.regenAcres;         // 50 for 1/50 ac
+
+      updateStatus('status-openforis', '⏳ Unzipping archive and reading Excel tables...');
 
       try {
         const zip = await JSZip.loadAsync(file);
-        const schemaSummary = {};
+        const tables = {};
 
-        // Sort filenames so 01_plot comes before 02_, etc.
-        const filenames = Object.keys(zip.files).sort();
+        for (const [filename, entry] of Object.entries(zip.files)) {
+          if (entry.dir || filename.startsWith('__MACOSX') || !filename.endsWith('.xlsx')) continue;
+          const baseName = filename.split('/').pop();
+          const buf = await entry.async('arraybuffer');
+          const wb = XLSX.read(buf);
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          tables[baseName] = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+        }
 
-        for (const filename of filenames) {
-          const zipEntry = zip.files[filename];
-          // Skip folders, hidden macOS files, and non-Excel files
-          if (zipEntry.dir || filename.startsWith('__MACOSX') || !filename.endsWith('.xlsx')) {
+        const plots = tables['01_plot.xlsx'] || [];
+        const trees = tables['03_overstory_trees.xlsx'] || [];
+        const regen = tables['04_regeneration.xlsx'] || [];
+        const fuels = tables['06_fuels.xlsx'] || [];
+        const cwdLogs = tables['08_thousand_hrs.xlsx'] || [];
+
+        if (plots.length === 0) {
+          throw new Error('Could not find 01_plot.xlsx or it contains 0 rows.');
+        }
+
+        updateStatus('status-openforis', `⏳ Loaded ${plots.length} plots, ${trees.length} overstory trees, ${regen.length} regen records, ${fuels.length} fuel transects. Computing metrics...`);
+
+        // -------------------------------------------------------------------
+        // 1. CALCULATE BROWN'S FUEL LOADS BY PLOT
+        // -------------------------------------------------------------------
+        const fuelsByPlot = {};
+        const cwdByPlot = {};
+
+        for (const row of fuels) {
+          const pid = normPlot(row.plot_number);
+          if (!pid) continue;
+          if (!fuelsByPlot[pid]) fuelsByPlot[pid] = [];
+          fuelsByPlot[pid].push(row);
+        }
+
+        for (const log of cwdLogs) {
+          const pid = normPlot(log.plot_number);
+          if (!pid) continue;
+          if (!cwdByPlot[pid]) cwdByPlot[pid] = [];
+          cwdByPlot[pid].push(log);
+        }
+
+        const fuelSummaryRows = [];
+        const fuelLookupByPlot = {};
+
+        for (const plot of plots) {
+          const pid = normPlot(plot.plot_number);
+          const plotTransects = fuelsByPlot[pid] || [];
+          const plotCwd = cwdByPlot[pid] || [];
+          const numTransects = plotTransects.length > 0 ? plotTransects.length : 1;
+
+          // Build a map of transect slope correction factors by azimuth
+          const slopeCorrByAzimuth = {};
+          let sum1hr = 0, sum10hr = 0, sum100hr = 0;
+          let sumLitterTons = 0, sumDuffTons = 0;
+          let depthSampleCount = 0;
+
+          for (const t of plotTransects) {
+            const spKey = mapSpecies(t.fuels_species);
+            const fc = FUEL_CONSTANTS_BY_SP[spKey] || FUEL_CONSTANTS_BY_SP['DEFAULT'];
+            const slopePct = num(t.fuel_slope, num(plot.slope, 0));
+            const slopeCorr = Math.sqrt(1 + Math.pow(slopePct / 100, 2));
+            
+            if (t.fuels_azimuth !== '') {
+              slopeCorrByAzimuth[String(t.fuels_azimuth).trim()] = slopeCorr;
+            }
+
+            // Brown's equation per transect: (11.64 * n * d2 * s * a * c) / l
+            const t1 = (11.64 * num(t.count_1hr) * fc.d2_1 * fc.s_1 * fc.a_1 * slopeCorr) / cfg.len1hr;
+            const t10 = (11.64 * num(t.count_10hr) * fc.d2_10 * fc.s_10 * fc.a_10 * slopeCorr) / cfg.len10hr;
+            const t100 = (11.64 * num(t.count_100hr) * fc.d2_100 * fc.s_100 * fc.a_100 * slopeCorr) / cfg.len100hr;
+
+            sum1hr += t1;
+            sum10hr += t10;
+            sum100hr += t100;
+
+            // Duff & Litter at 10ft and 30ft stations (depth in inches -> tons/ac = depth * bulk_density)
+            // Bulk density in tons/acre-inch: 1 acre-inch = 3630 ft^3; lb/ft^3 * 3630 / 2000 = 1.815 * lb/ft^3
+            const litterFactor = fc.bd_litter * 1.815;
+            const duffFactor = fc.bd_duff * 1.815;
+
+            if (t.litter_10ft !== '') { sumLitterTons += num(t.litter_10ft) * litterFactor; depthSampleCount++; }
+            if (t.litter_30ft !== '') { sumLitterTons += num(t.litter_30ft) * litterFactor; depthSampleCount++; }
+            if (t.duff_10ft !== '') { sumDuffTons += num(t.duff_10ft) * duffFactor; }
+            if (t.duff_30ft !== '') { sumDuffTons += num(t.duff_30ft) * duffFactor; }
+          }
+
+          const avg1hr = plotTransects.length > 0 ? sum1hr / numTransects : 0;
+          const avg10hr = plotTransects.length > 0 ? sum10hr / numTransects : 0;
+          const avg100hr = plotTransects.length > 0 ? sum100hr / numTransects : 0;
+          const avgLitter = depthSampleCount > 0 ? sumLitterTons / depthSampleCount : 0;
+          const avgDuff = depthSampleCount > 0 ? sumDuffTons / depthSampleCount : 0;
+
+          // 1000-hr Coarse Woody Debris (08_thousand_hrs.xlsx)
+          // Sound: A & B; Rotten: C, D, E
+          let sumSoundD2C = 0;
+          let sumRottenD2C = 0;
+          const total1000Length = numTransects * cfg.len1000hr;
+
+          for (const log of plotCwd) {
+            const diam = num(log.intersect_diamter, 0);
+            if (diam < 3.0) continue; // 1000-hr fuels are >= 3.0 inches
+            const az = String(log.fuels_azimuth ?? '').trim();
+            const defaultSlope = Math.sqrt(1 + Math.pow(num(plot.slope, 0) / 100, 2));
+            const c = slopeCorrByAzimuth[az] || defaultSlope;
+            const d2c = (diam * diam) * c;
+
+            const decay = String(log.decay_class ?? '').trim().toUpperCase();
+            if (decay === 'A' || decay === 'B') {
+              sumSoundD2C += d2c;
+            } else {
+              sumRottenD2C += d2c;
+            }
+          }
+
+          const tons1000Sound = plotTransects.length > 0
+            ? (11.64 * sumSoundD2C * CWD_SOUND_SG * CWD_ANGLE_FACTOR) / total1000Length
+            : 0;
+          const tons1000Rotten = plotTransects.length > 0
+            ? (11.64 * sumRottenD2C * CWD_ROTTEN_SG * CWD_ANGLE_FACTOR) / total1000Length
+            : 0;
+          const tons1000Total = tons1000Sound + tons1000Rotten;
+
+          const fuelRecord = {
+            Plot_ID: pid,
+            Transect_Count: plotTransects.length,
+            Fuel_1hr_TPAc: round(avg1hr, 3),
+            Fuel_10hr_TPAc: round(avg10hr, 3),
+            Fuel_100hr_TPAc: round(avg100hr, 3),
+            Fuel_1000hr_Sound_TPAc: round(tons1000Sound, 3),
+            Fuel_1000hr_Rotten_TPAc: round(tons1000Rotten, 3),
+            Fuel_1000hr_Total_TPAc: round(tons1000Total, 3),
+            Fuel_Litter_TPAc: round(avgLitter, 3),
+            Fuel_Duff_TPAc: round(avgDuff, 3),
+            Total_Surface_Fuel_TPAc: round(avg1hr + avg10hr + avg100hr + tons1000Total + avgLitter + avgDuff, 3)
+          };
+
+          fuelSummaryRows.push(fuelRecord);
+          fuelLookupByPlot[pid] = fuelRecord;
+        }
+
+        // -------------------------------------------------------------------
+        // 2. BUILD FVS_StandInit
+        // -------------------------------------------------------------------
+        const fvsStandInit = plots.map(p => {
+          const pid = normPlot(p.plot_number);
+          const f = fuelLookupByPlot[pid] || {};
+          return {
+            Stand_ID: pid,
+            Variant: 'WS',
+            Inv_Year: parseYear(p.date),
+            Latitude: num(p.plot_coordinate_y, ''),
+            Longitude: num(p.plot_coordinate_x, ''),
+            Aspect: parseAspect(p.aspect),
+            Slope: num(p.slope, 0),
+            Elev: num(p.elevation, ''),
+            Basal_Area_Factor: 0, // 0 signals fixed-area plot in FVS
+            Inv_Plot_Size: round(1 / cfg.overstoryAcres, 2), // 10 for 1/10th acre
+            Brk_DBH: cfg.minDbh,
+            Num_Plots: 1,
+            Fuel_1: f.Fuel_1hr_TPAc ?? 0,
+            Fuel_10: f.Fuel_10hr_TPAc ?? 0,
+            Fuel_100: f.Fuel_100hr_TPAc ?? 0,
+            Fuel_1000: f.Fuel_1000hr_Total_TPAc ?? 0,
+            Fuel_Litter: f.Fuel_Litter_TPAc ?? 0,
+            Fuel_Duff: f.Fuel_Duff_TPAc ?? 0
+          };
+        });
+
+        // -------------------------------------------------------------------
+        // 3. BUILD FVS_TreeInit (Overstory >= 4.5" + Regeneration)
+        // -------------------------------------------------------------------
+        const fvsTreeInit = [];
+        let syntheticTreeId = 1;
+
+        // Overstory trees (>= minDbh)
+        for (const t of trees) {
+          const pid = normPlot(t.plot_number);
+          const dbh = num(t.dbh, 0);
+          if (!pid || dbh < cfg.minDbh) continue;
+
+          const ht = num(t.height, 0);
+          const htcb = num(t.htcb_woodhrd_num, -1);
+          let crRatio = '';
+          if (ht > 0 && htcb >= 0 && htcb <= ht) {
+            crRatio = Math.max(1, Math.min(99, Math.round(((ht - htcb) / ht) * 100)));
+          }
+
+          const status = String(t.status ?? 'L').trim().toUpperCase();
+          // FVS History: 1 = Live tree, 6 = Dead/Snag at inventory
+          const history = status === 'L' ? 1 : 6;
+
+          fvsTreeInit.push({
+            Stand_ID: pid,
+            Plot_ID: 1,
+            Tree_ID: t.tag_num !== '' ? t.tag_num : `OS_${syntheticTreeId++}`,
+            Tree_Count: round(overstoryTpaFactor, 2),
+            History: history,
+            Species: mapSpecies(t.species),
+            DBH: round(dbh, 1),
+            Ht: ht > 0 ? round(ht, 1) : '',
+            CrRatio: crRatio,
+            CrClass: t.crownclass_deathby || ''
+          });
+        }
+
+        // Regeneration records (included in FVS_TreeInit, excluded from summaries)
+        for (const r of regen) {
+          const pid = normPlot(r.plot_number);
+          const count = num(r.count, 0);
+          if (!pid || count <= 0) continue;
+
+          // Estimate representative DBH/Ht from OpenForis size_class if needed
+          const sc = String(r.size_class ?? '').toLowerCase();
+          const estDbh = sc.includes('lt6') ? 0.1 : 0.5;
+          const estHt = sc.includes('lt6') ? 0.5 : 3.0;
+
+          fvsTreeInit.push({
+            Stand_ID: pid,
+            Plot_ID: 1,
+            Tree_ID: `REG_${syntheticTreeId++}`,
+            Tree_Count: round(count * regenTpaFactor, 2),
+            History: 1,
+            Species: mapSpecies(r.regen_species),
+            DBH: estDbh,
+            Ht: estHt,
+            CrRatio: '',
+            CrClass: ''
+          });
+        }
+
+        // -------------------------------------------------------------------
+        // 4. CALCULATE PLOT SUMMARIES (OVERALL, BY SPECIES, BY 2" SIZE CLASS)
+        //    Includes overstory trees >= minDbh only
+        // -------------------------------------------------------------------
+        const overallMap = {};
+        const speciesMap = {};
+        const sizeClassMap = {};
+
+        // Initialize every plot so empty/treeless plots still appear with 0s
+        for (const p of plots) {
+          const pid = normPlot(p.plot_number);
+          overallMap[pid] = {
+            Plot_ID: pid,
+            Live_TPA: 0,
+            Live_BA_SqFt: 0,
+            Live_Additive_SDI: 0,
+            Dead_TPA: 0,
+            Dead_BA_SqFt: 0
+          };
+        }
+
+        for (const t of trees) {
+          const pid = normPlot(t.plot_number);
+          const dbh = num(t.dbh, 0);
+          if (!pid || dbh < cfg.minDbh) continue;
+
+          if (!overallMap[pid]) {
+            overallMap[pid] = { Plot_ID: pid, Live_TPA: 0, Live_BA_SqFt: 0, Live_Additive_SDI: 0, Dead_TPA: 0, Dead_BA_SqFt: 0 };
+          }
+
+          const status = String(t.status ?? 'L').trim().toUpperCase();
+          const sp = mapSpecies(t.species);
+          const treeBa = BA_CONST * (dbh * dbh) * overstoryTpaFactor;
+          const treeAddSdi = overstoryTpaFactor * Math.pow(dbh / 10, 1.605);
+
+          if (status !== 'L') {
+            overallMap[pid].Dead_TPA += overstoryTpaFactor;
+            overallMap[pid].Dead_BA_SqFt += treeBa;
             continue;
           }
 
-          const buffer = await zipEntry.async('arraybuffer');
-          const workbook = XLSX.read(buffer);
-          
-          schemaSummary[filename] = {};
+          // Overall live
+          overallMap[pid].Live_TPA += overstoryTpaFactor;
+          overallMap[pid].Live_BA_SqFt += treeBa;
+          overallMap[pid].Live_Additive_SDI += treeAddSdi;
 
-          for (const sheetName of workbook.SheetNames) {
-            const worksheet = workbook.Sheets[sheetName];
-            const rows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-            
-            // Grab column headers and first non-empty sample value for each column
-            const columnsWithSample = {};
-            if (rows.length > 0) {
-              const headers = Object.keys(rows[0]);
-              for (const col of headers) {
-                const sampleRow = rows.find(r => r[col] !== "" && r[col] !== null && r[col] !== undefined);
-                columnsWithSample[col] = sampleRow ? sampleRow[col] : "(empty)";
-              }
-            }
-
-            schemaSummary[filename][sheetName] = {
-              rowCount: rows.length,
-              columnsAndSampleValue: columnsWithSample
-            };
+          // By Species
+          const spKey = `${pid}||${sp}`;
+          if (!speciesMap[spKey]) {
+            speciesMap[spKey] = { Plot_ID: pid, Species: sp, Live_TPA: 0, Live_BA_SqFt: 0, Live_Additive_SDI: 0 };
           }
+          speciesMap[spKey].Live_TPA += overstoryTpaFactor;
+          speciesMap[spKey].Live_BA_SqFt += treeBa;
+          speciesMap[spKey].Live_Additive_SDI += treeAddSdi;
+
+          // By 2" Size Class
+          const scLabel = getSizeClassLabel(dbh, cfg.minDbh, cfg.dbhBin);
+          const scSortVal = dbh < 6.0 ? cfg.minDbh : Math.floor(dbh / cfg.dbhBin) * cfg.dbhBin;
+          const scKey = `${pid}||${scLabel}`;
+          if (!sizeClassMap[scKey]) {
+            sizeClassMap[scKey] = { Plot_ID: pid, Size_Class: scLabel, _sort: scSortVal, Live_TPA: 0, Live_BA_SqFt: 0, Live_Additive_SDI: 0 };
+          }
+          sizeClassMap[scKey].Live_TPA += overstoryTpaFactor;
+          sizeClassMap[scKey].Live_BA_SqFt += treeBa;
+          sizeClassMap[scKey].Live_Additive_SDI += treeAddSdi;
         }
 
-        const formattedOutput = JSON.stringify(schemaSummary, null, 2);
-        outputBox.value = formattedOutput;
-        outputBox.style.display = 'block';
-        copyBtn.style.display = 'inline-block';
-        updateStatus('status-openforis', `✅ Scanned ${Object.keys(schemaSummary).length} Excel files. Click "Copy to Clipboard" and paste below!`);
+        function finalizeSummaryRow(row) {
+          const tpa = row.Live_TPA;
+          const ba = row.Live_BA_SqFt;
+          const qmd = tpa > 0 ? Math.sqrt((ba / tpa) / BA_CONST) : 0;
+          const reinekeSdi = tpa > 0 ? tpa * Math.pow(qmd / 10, 1.605) : 0;
+
+          const out = { ...row };
+          out.Live_TPA = round(tpa, 1);
+          out.Live_BA_SqFt = round(ba, 2);
+          out.Live_QMD_In = round(qmd, 2);
+          out.Reineke_SDI = round(reinekeSdi, 1);
+          out.Additive_SDI = round(row.Live_Additive_SDI, 1);
+          delete out.Live_Additive_SDI;
+
+          if ('Dead_TPA' in out) {
+            out.Dead_TPA = round(out.Dead_TPA, 1);
+            out.Dead_BA_SqFt = round(out.Dead_BA_SqFt, 2);
+          }
+          delete out._sort;
+          return out;
+        }
+
+        const summaryOverall = Object.values(overallMap).map(finalizeSummaryRow);
+        const summaryBySpecies = Object.values(speciesMap)
+          .sort((a, b) => a.Plot_ID.localeCompare(b.Plot_ID) || a.Species.localeCompare(b.Species))
+          .map(finalizeSummaryRow);
+        const summaryBySizeClass = Object.values(sizeClassMap)
+          .sort((a, b) => a.Plot_ID.localeCompare(b.Plot_ID) || a._sort - b._sort)
+          .map(finalizeSummaryRow);
+
+        // -------------------------------------------------------------------
+        // 5. EXPORT MULTI-SHEET EXCEL WORKBOOK
+        // -------------------------------------------------------------------
+        const outWb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(fvsStandInit), 'FVS_StandInit');
+        XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(fvsTreeInit), 'FVS_TreeInit');
+        XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(fuelSummaryRows), 'Fuels_Plot_Summary');
+        XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(summaryOverall), 'Summary_Overall');
+        XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(summaryBySpecies), 'Summary_By_Species');
+        XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(summaryBySizeClass), 'Summary_By_SizeClass');
+
+        const timestamp = new Date().toISOString().split('T')[0];
+        const outFilename = `Whittell_FVS_and_Summaries_${timestamp}.xlsx`;
+        XLSX.writeFile(outWb, outFilename);
+
+        updateStatus(
+          'status-openforis',
+          `✅ Success! Downloaded ${outFilename}\n` +
+          `• FVS_StandInit: ${fvsStandInit.length} plots\n` +
+          `• FVS_TreeInit: ${fvsTreeInit.length} tree/regen records\n` +
+          `• Fuels & Stand Summaries generated across 4 tabs.`
+        );
 
       } catch (err) {
         console.error(err);
-        updateStatus('status-openforis', `❌ Error reading zip: ${err.message}`);
+        updateStatus('status-openforis', `❌ Error: ${err.message}`);
       }
     }
 
-    function copySchema() {
-      const outputBox = document.getElementById('schema-output');
-      outputBox.select();
-      navigator.clipboard.writeText(outputBox.value);
-      updateStatus('status-openforis', '📋 Copied schema JSON to clipboard!');
-    }
-
-    // 2. Quick Spreadsheet Cleaner
+    // -----------------------------------------------------------------------
+    // TOOL 2: QUICK SPREADSHEET CLEANER
+    // -----------------------------------------------------------------------
     async function runCleaner() {
       const fileInput = document.getElementById('file-input-cleaner');
       const file = fileInput.files[0];
-
       if (!file) {
         updateStatus('status-cleaner', '⚠️ Please select a file first.');
         return;
       }
-
       updateStatus('status-cleaner', 'Reading file...');
-
       try {
         const data = await file.arrayBuffer();
         const workbook = XLSX.read(data);
-        const firstSheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[firstSheetName];
-
+        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
         let rows = XLSX.utils.sheet_to_json(worksheet);
-        updateStatus('status-cleaner', `Loaded ${rows.length} rows. Processing...`);
 
         const processedRows = rows.map(row => {
           const cleanRow = {};
@@ -256,13 +682,10 @@
 
         const newWorksheet = XLSX.utils.json_to_sheet(processedRows);
         const newWorkbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(newWorkbook, newWorksheet, "Cleaned_Data");
-
-        const outputFilename = `CLEANED_${file.name.replace(/\.[^/.]+$/, "")}.xlsx`;
+        XLSX.utils.book_append_sheet(newWorkbook, newWorksheet, 'Cleaned_Data');
+        const outputFilename = `CLEANED_${file.name.replace(/\.[^/.]+$/, '')}.xlsx`;
         XLSX.writeFile(newWorkbook, outputFilename);
-
         updateStatus('status-cleaner', `✅ Done! Downloaded ${outputFilename}`);
-
       } catch (err) {
         console.error(err);
         updateStatus('status-cleaner', `❌ Error: ${err.message}`);
