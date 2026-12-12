@@ -3,16 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Whittell Research Forest - Data Tools</title>
+  <title>Whittell Research Forest — Data & GIS Hub</title>
   
   <!-- Pico.css: Clean classless styling -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
   
-  <!-- SheetJS: Client-side Excel/CSV parser & writer -->
+  <!-- SheetJS & JSZip: Client-side Excel & .zip processing -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  
-  <!-- JSZip: Client-side .zip archive reader -->
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <!-- Leaflet.js: Interactive Web Mapping -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- html2canvas: Export Map View to PNG -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
   <style>
     .tool-grid {
@@ -28,8 +33,8 @@
       margin-bottom: 0;
     }
     dialog article {
-      min-width: min(960px, 96vw);
-      max-height: 92vh;
+      min-width: min(980px, 96vw);
+      max-height: 94vh;
     }
     .status-box {
       padding: 0.85rem;
@@ -56,60 +61,90 @@
       padding: 0.4rem 0.6rem;
       font-size: 0.9rem;
     }
-    /* Summary Viewer Styling */
-    #summary-panel {
+    .download-bar {
       display: none;
-      margin-top: 1.5rem;
-      border-top: 1px solid var(--pico-muted-border-color);
-      padding-top: 1rem;
-    }
-    .tab-bar {
-      display: flex;
+      gap: 0.75rem;
       flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-    .tab-bar button {
-      padding: 0.4rem 0.85rem;
-      font-size: 0.85rem;
-      margin-bottom: 0;
-    }
-    .table-scroll {
-      max-height: 360px;
-      overflow: auto;
+      margin-top: 1rem;
+      padding: 0.85rem;
       border: 1px solid var(--pico-muted-border-color);
       border-radius: var(--pico-border-radius);
     }
-    .table-scroll table {
+    .download-bar button {
+      margin-bottom: 0;
+    }
+
+    /* Map Machine Styles */
+    .map-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .map-controls label {
       font-size: 0.82rem;
       margin-bottom: 0;
     }
-    .table-scroll th {
-      position: sticky;
-      top: 0;
-      background: var(--pico-card-background-color);
-      z-index: 1;
-    }
-    .action-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 0.75rem;
-    }
-    .action-row input[type="search"] {
-      max-width: 260px;
+    .map-controls select, .map-controls input {
       margin-bottom: 0;
-      padding: 0.35rem 0.75rem;
-      font-size: 0.85rem;
+      padding: 0.4rem 0.6rem;
+      font-size: 0.88rem;
     }
-    @media print {
-      body * { visibility: hidden; }
-      #summary-panel, #summary-panel * { visibility: visible; }
-      #summary-panel { position: absolute; left: 0; top: 0; width: 100%; }
-      .table-scroll { max-height: none; overflow: visible; border: none; }
-      .no-print { display: none !important; }
+    #map-capture-frame {
+      position: relative;
+      border: 1px solid var(--pico-muted-border-color);
+      border-radius: var(--pico-border-radius);
+      overflow: hidden;
+      background: #1a1f1c;
+    }
+    #map-title-overlay {
+      position: absolute;
+      top: 12px;
+      left: 54px;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.92);
+      color: #111;
+      padding: 0.45rem 0.85rem;
+      border-radius: 4px;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.25);
+      pointer-events: none;
+    }
+    #map-title-overlay h4 {
+      margin: 0;
+      font-size: 0.95rem;
+      color: #111;
+    }
+    #map-title-overlay small {
+      display: block;
+      font-size: 0.75rem;
+      color: #444;
+    }
+    #little-valley-map {
+      height: 460px;
+      width: 100%;
+    }
+    #map-legend {
+      position: absolute;
+      bottom: 22px;
+      right: 12px;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.94);
+      color: #111;
+      padding: 0.6rem 0.8rem;
+      border-radius: 4px;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.25);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      min-width: 145px;
+    }
+    .legend-swatch {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+      border: 1px solid rgba(0,0,0,0.4);
     }
   </style>
 </head>
@@ -117,42 +152,42 @@
 
   <main class="container">
     <header>
-      <h1>🌲 Whittell Research Forest — Data Hub</h1>
-      <p>Browser-based data curation and forestry utilities. <em>All files are processed locally in your browser; no university data leaves your machine.</em></p>
+      <h1>🌲 Whittell Research Forest — Data & GIS Hub</h1>
+      <p>Little Valley Research Station data curation, FVS database preparation, and spatial visualization tools. <em>Processed 100% locally in your browser.</em></p>
     </header>
 
     <!-- DASHBOARD GRID -->
     <section class="tool-grid">
       
-      <!-- Tool 1 Card: OpenForis FVS & Summary Pipeline -->
+      <!-- Tool 1 Card -->
       <article>
         <div>
-          <h3>OpenForis → FVS & Stand Summary</h3>
-          <p>Generates a clean <code>BlankDatabase</code>-matched FVS Excel workbook (<code>FVS_StandInit</code>, <code>FVS_PlotInit</code>, <code>FVS_TreeInit</code>) plus a separate readable Stand & Fuel Summary report.</p>
+          <h3>1. OpenForis → FVS & Stand Summaries</h3>
+          <p>Processes raw OpenForis <code>.zip</code> exports into a streamlined FVS database workbook (<code>FVS_StandInit</code> & <code>FVS_TreeInit</code>) and a separate GIS-ready Stand & Fuel Summary Excel file.</p>
         </div>
-        <button onclick="openModal('modal-openforis')">Launch Processor</button>
+        <button onclick="openModal('modal-openforis')">Launch FVS & Summary Tool</button>
       </article>
 
-      <!-- Tool 2 Card: Quick Spreadsheet Cleaner -->
+      <!-- Tool 2 Card -->
       <article>
         <div>
-          <h3>Quick Spreadsheet Cleaner</h3>
-          <p>Trims whitespace and stamps processing dates onto standalone <code>.xlsx</code> or <code>.csv</code> exports.</p>
+          <h3>2. Little Valley Coverage Map Machine</h3>
+          <p>Interactive cartographic viewer for Little Valley plot metrics (BA, TPA, SDI, QMD, Surface Fuels). Exports ArcGIS-ready <code>.geojson</code> layers and high-res map figures.</p>
         </div>
-        <button class="secondary" onclick="openModal('modal-cleaner')">Launch Cleaner</button>
+        <button class="secondary" onclick="openMapModal()">Launch Map Machine</button>
       </article>
 
     </section>
   </main>
 
   <!-- ===================================================================== -->
-  <!-- TOOL 1 MODAL: OpenForis FVS & Stand Summary Processor                 -->
+  <!-- TOOL 1 MODAL: OpenForis FVS & Summary Exporter                        -->
   <!-- ===================================================================== -->
   <dialog id="modal-openforis">
     <article>
       <header>
         <button aria-label="Close" rel="prev" onclick="closeModal('modal-openforis')"></button>
-        <h3>OpenForis → FVS & Stand Summary Processor</h3>
+        <h3>OpenForis → FVS & Stand Summary Exporter</h3>
       </header>
       
       <label for="zip-input"><strong>1. Select OpenForis Export Archive (<code>.zip</code>):</strong></label>
@@ -190,63 +225,92 @@
       
       <div id="status-openforis" class="status-box"></div>
 
-      <!-- SEPARATE READABLE SUMMARY REPORT VIEWER -->
-      <section id="summary-panel">
-        <div class="action-row no-print">
-          <strong>📊 Plot Stand & Fuel Summaries (For Review)</strong>
-          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-            <input type="search" id="summary-filter" placeholder="Filter by Plot ID or Species..." oninput="renderSummaryTable()">
-            <button class="outline" style="padding:0.35rem 0.75rem; font-size:0.85rem; margin:0;" onclick="downloadSummaryExcel()">Export Summaries (.xlsx)</button>
-            <button class="secondary outline" style="padding:0.35rem 0.75rem; font-size:0.85rem; margin:0;" onclick="window.print()">Print / Save PDF</button>
-          </div>
-        </div>
+      <!-- Clean Dual-Export Action Bar -->
+      <div id="download-bar" class="download-bar">
+        <button onclick="downloadFvsExcel()">📥 Download FVS Database (.xlsx)</button>
+        <button class="secondary" onclick="downloadSummaryExcel()">📊 Download Stand & Fuel Summaries (.xlsx)</button>
+        <button class="outline" onclick="sendToMapMachine()">🗺️ Open Plots in Map Machine</button>
+      </div>
 
-        <div class="tab-bar no-print">
-          <button id="tab-overall" onclick="switchSummaryTab('overall')">Overall Stand (TPA / BA / SDI)</button>
-          <button id="tab-species" class="secondary" onclick="switchSummaryTab('species')">By Species</button>
-          <button id="tab-size" class="secondary" onclick="switchSummaryTab('size')">By 2" Size Class</button>
-          <button id="tab-fuels" class="secondary" onclick="switchSummaryTab('fuels')">Brown's Surface Fuels</button>
-        </div>
-
-        <div class="table-scroll" id="summary-table-container"></div>
-      </section>
-
-      <footer class="no-print">
+      <footer>
         <button class="secondary" onclick="closeModal('modal-openforis')">Close</button>
-        <button id="download-fvs-btn" class="outline" style="display:none;" onclick="downloadFvsExcel()">Re-Download FVS Database (.xlsx)</button>
-        <button onclick="processOpenForisZip()">Process Data & Download FVS</button>
+        <button onclick="processOpenForisZip()">Process OpenForis Archive</button>
       </footer>
     </article>
   </dialog>
 
   <!-- ===================================================================== -->
-  <!-- TOOL 2 MODAL: Single Spreadsheet Cleaner                              -->
+  <!-- TOOL 2 MODAL: Little Valley Coverage Map Machine                      -->
   <!-- ===================================================================== -->
-  <dialog id="modal-cleaner">
+  <dialog id="modal-map">
     <article>
       <header>
-        <button aria-label="Close" rel="prev" onclick="closeModal('modal-cleaner')"></button>
-        <h3>Quick Spreadsheet Cleaner</h3>
+        <button aria-label="Close" rel="prev" onclick="closeModal('modal-map')"></button>
+        <h3>🗺️ Little Valley Research Station — Coverage Map Machine</h3>
       </header>
-      <p>Upload a raw <code>.xlsx</code> or <code>.csv</code> file to trim whitespace and stamp today's date.</p>
-      <label for="file-input-cleaner">Select Spreadsheet:</label>
-      <input type="file" id="file-input-cleaner" accept=".xlsx, .xls, .csv">
-      <div id="status-cleaner" class="status-box"></div>
+
+      <div class="map-controls">
+        <label>Data Source (or load from Tool 1):
+          <input type="file" id="map-file-input" accept=".xlsx, .xls, .csv" onchange="loadSummaryFileForMap(event)">
+        </label>
+        <label>Display Metric:
+          <select id="map-metric" onchange="updateMapLayer()">
+            <option value="Live_BA_SqFt">Live Basal Area (ft²/ac)</option>
+            <option value="Live_TPA">Live Trees Per Acre (TPA)</option>
+            <option value="Additive_SDI">Additive SDI</option>
+            <option value="Reineke_SDI">Reineke's SDI</option>
+            <option value="Live_QMD_In">Quadratic Mean Diameter (in)</option>
+            <option value="Dead_BA_SqFt">Dead / Snag Basal Area (ft²/ac)</option>
+            <option value="Total_Surface_TPAc">Total Surface Fuel (tons/ac)</option>
+            <option value="CWD_Total_TPAc">1000-hr CWD Fuel (tons/ac)</option>
+            <option value="Fine_Fuel_TPAc">Fine Woody Fuel 1–100hr (tons/ac)</option>
+            <option value="Litter_Duff_TPAc">Litter + Duff (tons/ac)</option>
+          </select>
+        </label>
+        <label>Color Palette:
+          <select id="map-palette" onchange="updateMapLayer()">
+            <option value="forest">Forest Canopy (Gold → Emerald)</option>
+            <option value="viridis">Viridis (Purple → Teal → Yellow)</option>
+            <option value="fire">Fuel Hazard (Cream → Orange → Crimson)</option>
+          </select>
+        </label>
+        <label>Point Sizing:
+          <select id="map-sizing" onchange="updateMapLayer()">
+            <option value="proportional">Proportional + Color Ramp</option>
+            <option value="uniform">Uniform Circles + Color Ramp</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="map-status" class="status-box" style="margin-top:0; margin-bottom:0.75rem;"></div>
+
+      <!-- Capturable Map Frame -->
+      <div id="map-capture-frame">
+        <div id="map-title-overlay">
+          <h4 id="map-overlay-heading">Little Valley Research Station — Live Basal Area (ft²/ac)</h4>
+          <small id="map-overlay-sub">Whittell Forest Permanent Plots (WGS84 / EPSG:4326)</small>
+        </div>
+        <div id="little-valley-map"></div>
+        <div id="map-legend"></div>
+      </div>
+
       <footer>
-        <button class="secondary" onclick="closeModal('modal-cleaner')">Cancel</button>
-        <button onclick="runCleaner()">Process & Download</button>
+        <button class="secondary" onclick="closeModal('modal-map')">Close</button>
+        <button class="outline" onclick="exportGeoJSON()">🌐 Export ArcGIS GeoJSON</button>
+        <button onclick="exportMapPng()">🖼️ Export Map Image (.png)</button>
       </footer>
     </article>
   </dialog>
 
   <!-- ===================================================================== -->
-  <!-- FORESTRY & DATA CURATION LOGIC                                        -->
+  <!-- JAVASCRIPT LOGIC                                                      -->
   <!-- ===================================================================== -->
   <script>
-    // Global state for generated outputs so user can download FVS and Summaries separately
     let generatedFvsData = null;
     let generatedSummaries = null;
-    let activeSummaryTab = 'overall';
+    let mapPlotRecords = []; // Merged plot + stand + fuel records with coordinates
+    let leafletMap = null;
+    let plotLayerGroup = null;
 
     function openModal(id) { document.getElementById(id).showModal(); }
     function closeModal(id) { document.getElementById(id).close(); }
@@ -258,38 +322,21 @@
     }
 
     // -----------------------------------------------------------------------
-    // EXACT FVS BlankDatabase.xlsx COLUMN HEADERS
+    // TRIMMED FVS COLUMNS (Only populated fields — FVS defaults the rest)
     // -----------------------------------------------------------------------
     const FVS_STANDINIT_COLS = [
-      'STAND_ID', 'VARIANT', 'INV_YEAR', 'GROUPS', 'ADDFILES', 'FVSKEYWORDS', 'GIS_LINK',
-      'PROJECT_NAME', 'LATITUDE', 'LONGITUDE', 'REGION', 'FOREST', 'DISTRICT', 'COMPARTMENT',
-      'LOCATION', 'ECOREGION', 'PV_CODE', 'PV_REF_CODE', 'AGE', 'ASPECT', 'SLOPE', 'ELEVATION',
-      'ELEVFT', 'BASAL_AREA_FACTOR', 'INV_PLOT_SIZE', 'BRK_DBH', 'NUM_PLOTS', 'NONSTK_PLOTS',
-      'SAM_WT', 'STK_PCNT', 'DG_TRANS', 'DG_MEASURE', 'HTG_TRANS', 'HTG_MEASURE', 'MORT_MEASURE',
-      'MAX_BA', 'MAX_SDI', 'SITE_SPECIES', 'SITE_INDEX', 'MODEL_TYPE', 'PHYSIO_REGION',
-      'FOREST_TYPE', 'STATE', 'COUNTY', 'FUEL_MODEL', 'FUEL_0_25', 'FUEL_25_1', 'FUEL_1_3',
+      'STAND_ID', 'VARIANT', 'INV_YEAR', 'PROJECT_NAME', 'LATITUDE', 'LONGITUDE',
+      'ASPECT', 'SLOPE', 'ELEVFT', 'BASAL_AREA_FACTOR', 'INV_PLOT_SIZE', 'BRK_DBH',
+      'NUM_PLOTS', 'SAM_WT', 'STATE', 'FUEL_0_25', 'FUEL_25_1', 'FUEL_1_3',
       'FUEL_3_6_H', 'FUEL_6_12_H', 'FUEL_12_20_H', 'FUEL_20_35_H', 'FUEL_35_50_H', 'FUEL_GT_50_H',
       'FUEL_3_6_S', 'FUEL_6_12_S', 'FUEL_12_20_S', 'FUEL_20_35_S', 'FUEL_35_50_S', 'FUEL_GT_50_S',
-      'FUEL_LITTER', 'FUEL_DUFF', 'PHOTO_REF', 'PHOTO_CODE'
-    ];
-
-    const FVS_PLOTINIT_COLS = [
-      'STAND_ID', 'PLOT_ID', 'STANDPLOT_ID', ...FVS_STANDINIT_COLS.slice(1)
+      'FUEL_LITTER', 'FUEL_DUFF'
     ];
 
     const FVS_TREEINIT_COLS = [
-      'STAND_ID', 'PLOT_ID', 'STANDPLOT_ID', 'TREE_ID', 'TAG_ID', 'TREE_COUNT', 'HISTORY',
-      'SPECIES', 'DIAMETER', 'DIAMETER_HT', 'DG', 'HT', 'HTG', 'HTTOPK', 'HT_TO_LIVE_CROWN',
-      'CRRATIO', 'DAMAGE1', 'SEVERITY1', 'DAMAGE2', 'SEVERITY2', 'DAMAGE3', 'SEVERITY3',
-      'DEFECT_CUBIC', 'DEFECT_BOARD', 'TREEVALUE', 'PRESCRIPTION', 'AGE', 'SLOPE', 'ASPECT',
-      'PV_CODE', 'PV_REF_CODE', 'TOPOCODE', 'SITEPREP'
+      'STAND_ID', 'PLOT_ID', 'TREE_ID', 'TAG_ID', 'TREE_COUNT', 'HISTORY',
+      'SPECIES', 'DIAMETER', 'DIAMETER_HT', 'HT', 'HT_TO_LIVE_CROWN', 'CRRATIO'
     ];
-
-    function makeBlankRow(cols) {
-      const obj = {};
-      for (const c of cols) obj[c] = '';
-      return obj;
-    }
 
     // -----------------------------------------------------------------------
     // FORESTRY LOOKUP TABLES & CONSTANTS
@@ -302,28 +349,13 @@
       'FLAT': -1, 'NONE': -1
     };
 
-    // Matched to OpenForis species codes in Whittell Forest dataset -> FVS WS Variant Codes
     const SPECIES_MAP = {
-      'jp': 'JP',   // Jeffrey pine
-      'pp': 'PP',   // Ponderosa pine
-      'sp': 'SP',   // Sugar pine
-      'lp': 'LP',   // Lodgepole pine
-      'wp': 'WP',   // Western white pine
-      'wf': 'WF',   // White fir
-      'rf': 'RF',   // Red fir
-      'ic': 'IC',   // Incense-cedar
-      'mh': 'MH',   // Mountain hemlock
-      'ju': 'WJ',   // Western juniper
-      'qa': 'AS',   // Quaking aspen
-      'al': 'AL',   // Alder (White/Mountain alder)
-      'ma': 'BM',   // Maple
-      'bm': 'BM',   // Bigleaf maple
-      'bo': 'BO',   // Black oak
-      'co': 'CY',   // Canyon live oak
-      'ww': 'WI'    // Willow
+      'jp': 'JP', 'pp': 'PP', 'sp': 'SP', 'lp': 'LP', 'wp': 'WP',
+      'wf': 'WF', 'rf': 'RF', 'ic': 'IC', 'mh': 'MH', 'ju': 'WJ',
+      'qa': 'AS', 'al': 'AL', 'ma': 'BM', 'bm': 'BM', 'bo': 'BO',
+      'co': 'CY', 'ww': 'WI'
     };
 
-    // OpenForis 04_regeneration size_class -> Representative DBH (in) & Height (ft) for FVS
     const REGEN_SIZE_MAP = {
       'lt6in':      { dbh: 0.1, ht: 0.3 },
       'h6in_1ft':   { dbh: 0.1, ht: 0.75 },
@@ -336,7 +368,6 @@
       'd4_4.5indbh':{ dbh: 4.2, ht: 20.0 }
     };
 
-    // Van Wagtendonk et al. (1996, 1998) & Brown (1974) Sierra Nevada Fuel Constants
     const FUEL_CONSTANTS_BY_SP = {
       'JP': { d2_1: 0.0151, d2_10: 0.289, d2_100: 2.76, s_1: 0.53, s_10: 0.54, s_100: 0.53, a_1: 1.13, a_10: 1.13, a_100: 1.13, bd_litter: 2.75, bd_duff: 5.50 },
       'PP': { d2_1: 0.0151, d2_10: 0.289, d2_100: 2.76, s_1: 0.51, s_10: 0.53, s_100: 0.52, a_1: 1.13, a_10: 1.13, a_100: 1.13, bd_litter: 2.75, bd_duff: 5.50 },
@@ -348,8 +379,8 @@
       'DEFAULT': { d2_1: 0.0151, d2_10: 0.289, d2_100: 2.76, s_1: 0.53, s_10: 0.54, s_100: 0.52, a_1: 1.13, a_10: 1.13, a_100: 1.13, bd_litter: 2.90, bd_duff: 5.80 }
     };
 
-    const CWD_SOUND_SG = 0.40;  // Decay classes A & B
-    const CWD_ROTTEN_SG = 0.30; // Decay classes C, D, E
+    const CWD_SOUND_SG = 0.40;
+    const CWD_ROTTEN_SG = 0.30;
     const CWD_ANGLE_FACTOR = 1.00;
     const BA_CONST = 0.005454154;
 
@@ -400,7 +431,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // MAIN OPENFORIS PIPELINE
+    // TOOL 1: MAIN OPENFORIS PIPELINE
     // -----------------------------------------------------------------------
     async function processOpenForisZip() {
       const fileInput = document.getElementById('zip-input');
@@ -421,10 +452,10 @@
         dbhBin: num(document.getElementById('cfg-dbh-bin').value, 2)
       };
 
-      const overstoryTpaFactor = 1 / cfg.overstoryAcres; // 10 for 1/10 ac
-      const regenTpaFactor = 1 / cfg.regenAcres;         // 50 for 1/50 ac
+      const overstoryTpaFactor = 1 / cfg.overstoryAcres;
+      const regenTpaFactor = 1 / cfg.regenAcres;
 
-      updateStatus('status-openforis', '⏳ Unzipping archive and parsing OpenForis spreadsheets...');
+      updateStatus('status-openforis', '⏳ Unzipping archive and computing FVS & GIS summaries...');
 
       try {
         const zip = await JSZip.loadAsync(file);
@@ -445,28 +476,18 @@
         const fuels = tables['06_fuels.xlsx'] || [];
         const cwdLogs = tables['08_thousand_hrs.xlsx'] || [];
 
-        if (plots.length === 0) {
-          throw new Error('Could not find 01_plot.xlsx or it contains 0 rows.');
-        }
+        if (plots.length === 0) throw new Error('Could not find 01_plot.xlsx or it contains 0 rows.');
 
-        // -------------------------------------------------------------------
-        // 1. CALCULATE BROWN'S FUEL LOADS + FVS CWD SIZE/HARDNESS BINS
-        // -------------------------------------------------------------------
+        // 1. Brown's Fuels
         const fuelsByPlot = {};
         const cwdByPlot = {};
-
         for (const row of fuels) {
           const pid = normPlot(row.plot_number);
-          if (!pid) continue;
-          if (!fuelsByPlot[pid]) fuelsByPlot[pid] = [];
-          fuelsByPlot[pid].push(row);
+          if (pid) (fuelsByPlot[pid] = fuelsByPlot[pid] || []).push(row);
         }
-
         for (const log of cwdLogs) {
           const pid = normPlot(log.plot_number);
-          if (!pid) continue;
-          if (!cwdByPlot[pid]) cwdByPlot[pid] = [];
-          cwdByPlot[pid].push(log);
+          if (pid) (cwdByPlot[pid] = cwdByPlot[pid] || []).push(log);
         }
 
         const fuelSummaryRows = [];
@@ -489,9 +510,7 @@
             const slopePct = num(t.fuel_slope, num(plot.slope, 0));
             const slopeCorr = Math.sqrt(1 + Math.pow(slopePct / 100, 2));
             
-            if (t.fuels_azimuth !== '') {
-              slopeCorrByAzimuth[String(t.fuels_azimuth).trim()] = slopeCorr;
-            }
+            if (t.fuels_azimuth !== '') slopeCorrByAzimuth[String(t.fuels_azimuth).trim()] = slopeCorr;
 
             sum1hr += (11.64 * num(t.count_1hr) * fc.d2_1 * fc.s_1 * fc.a_1 * slopeCorr) / cfg.len1hr;
             sum10hr += (11.64 * num(t.count_10hr) * fc.d2_10 * fc.s_10 * fc.a_10 * slopeCorr) / cfg.len10hr;
@@ -512,8 +531,6 @@
           const avgLitter = depthSampleCount > 0 ? sumLitterTons / depthSampleCount : 0;
           const avgDuff = depthSampleCount > 0 ? sumDuffTons / depthSampleCount : 0;
 
-          // FVS BlankDatabase.xlsx CWD bins: 3-6, 6-12, 12-20, 20-35, 35-50, >50
-          // Split into _H (Hard/Sound: A & B) and _S (Soft/Rotten: C, D, E)
           const cwdBins = {
             h_3_6: 0, h_6_12: 0, h_12_20: 0, h_20_35: 0, h_35_50: 0, h_gt_50: 0,
             s_3_6: 0, s_6_12: 0, s_12_20: 0, s_20_35: 0, s_35_50: 0, s_gt_50: 0
@@ -522,7 +539,7 @@
 
           for (const log of plotCwd) {
             const diam = num(log.intersect_diamter, 0);
-            if (diam < 3.0) continue; // Coarse woody debris >= 3.0 in
+            if (diam < 3.0) continue;
             const az = String(log.fuels_azimuth ?? '').trim();
             const defaultSlope = Math.sqrt(1 + Math.pow(num(plot.slope, 0) / 100, 2));
             const c = slopeCorrByAzimuth[az] || defaultSlope;
@@ -549,15 +566,19 @@
 
           const fuelRecord = {
             Plot_ID: pid,
+            Latitude: num(plot.plot_coordinate_y, ''),
+            Longitude: num(plot.plot_coordinate_x, ''),
             Transects: plotTransects.length,
             Fuel_1hr_TPAc: round(avg1hr, 3),
             Fuel_10hr_TPAc: round(avg10hr, 3),
             Fuel_100hr_TPAc: round(avg100hr, 3),
+            Fine_Fuel_TPAc: round(avg1hr + avg10hr + avg100hr, 3),
             CWD_Sound_TPAc: round(soundTotal, 3),
             CWD_Rotten_TPAc: round(rottenTotal, 3),
             CWD_Total_TPAc: round(cwdTotal, 3),
             Litter_TPAc: round(avgLitter, 3),
             Duff_TPAc: round(avgDuff, 3),
+            Litter_Duff_TPAc: round(avgLitter + avgDuff, 3),
             Total_Surface_TPAc: round(avg1hr + avg10hr + avg100hr + cwdTotal + avgLitter + avgDuff, 3),
             _bins: cwdBins
           };
@@ -566,68 +587,51 @@
           fuelLookupByPlot[pid] = fuelRecord;
         }
 
-        // -------------------------------------------------------------------
-        // 2. BUILD FVS_StandInit & FVS_PlotInit (EXACT BlankDatabase.xlsx SCHEMA)
-        // -------------------------------------------------------------------
-        const fvsStandInit = [];
-        const fvsPlotInit = [];
-
-        for (const p of plots) {
+        // 2. Build Trimmed FVS_StandInit
+        const fvsStandInit = plots.map(p => {
           const pid = normPlot(p.plot_number);
           const f = fuelLookupByPlot[pid] || {};
           const b = f._bins || {};
+          return {
+            STAND_ID: pid,
+            VARIANT: 'WS',
+            INV_YEAR: parseYear(p.date),
+            PROJECT_NAME: 'Whittell Research Forest',
+            LATITUDE: num(p.plot_coordinate_y, ''),
+            LONGITUDE: num(p.plot_coordinate_x, ''),
+            ASPECT: parseAspect(p.aspect),
+            SLOPE: num(p.slope, 0),
+            ELEVFT: num(p.elevation, ''),
+            BASAL_AREA_FACTOR: 0,
+            INV_PLOT_SIZE: round(1 / cfg.overstoryAcres, 2),
+            BRK_DBH: cfg.minDbh,
+            NUM_PLOTS: 1,
+            SAM_WT: 1,
+            STATE: 'NV',
+            FUEL_0_25: f.Fuel_1hr_TPAc ?? 0,
+            FUEL_25_1: f.Fuel_10hr_TPAc ?? 0,
+            FUEL_1_3: f.Fuel_100hr_TPAc ?? 0,
+            FUEL_3_6_H: round(b.h_3_6 || 0, 3),
+            FUEL_6_12_H: round(b.h_6_12 || 0, 3),
+            FUEL_12_20_H: round(b.h_12_20 || 0, 3),
+            FUEL_20_35_H: round(b.h_20_35 || 0, 3),
+            FUEL_35_50_H: round(b.h_35_50 || 0, 3),
+            FUEL_GT_50_H: round(b.h_gt_50 || 0, 3),
+            FUEL_3_6_S: round(b.s_3_6 || 0, 3),
+            FUEL_6_12_S: round(b.s_6_12 || 0, 3),
+            FUEL_12_20_S: round(b.s_12_20 || 0, 3),
+            FUEL_20_35_S: round(b.s_20_35 || 0, 3),
+            FUEL_35_50_S: round(b.s_35_50 || 0, 3),
+            FUEL_GT_50_S: round(b.s_gt_50 || 0, 3),
+            FUEL_LITTER: f.Litter_TPAc ?? 0,
+            FUEL_DUFF: f.Duff_TPAc ?? 0
+          };
+        });
 
-          const standRow = makeBlankRow(FVS_STANDINIT_COLS);
-          standRow.STAND_ID = pid;
-          standRow.VARIANT = 'WS';
-          standRow.INV_YEAR = parseYear(p.date);
-          standRow.PROJECT_NAME = 'Whittell Research Forest';
-          standRow.LATITUDE = num(p.plot_coordinate_y, '');
-          standRow.LONGITUDE = num(p.plot_coordinate_x, '');
-          standRow.ASPECT = parseAspect(p.aspect);
-          standRow.SLOPE = num(p.slope, 0);
-          standRow.ELEVFT = num(p.elevation, '');
-          standRow.BASAL_AREA_FACTOR = 0; // Fixed-area plot
-          standRow.INV_PLOT_SIZE = round(1 / cfg.overstoryAcres, 2); // 10 for 1/10 ac
-          standRow.BRK_DBH = cfg.minDbh;
-          standRow.NUM_PLOTS = 1;
-          standRow.SAM_WT = 1;
-          standRow.STATE = 'NV';
-          standRow.FUEL_0_25 = f.Fuel_1hr_TPAc ?? 0;
-          standRow.FUEL_25_1 = f.Fuel_10hr_TPAc ?? 0;
-          standRow.FUEL_1_3 = f.Fuel_100hr_TPAc ?? 0;
-          standRow.FUEL_3_6_H = round(b.h_3_6 || 0, 3);
-          standRow.FUEL_6_12_H = round(b.h_6_12 || 0, 3);
-          standRow.FUEL_12_20_H = round(b.h_12_20 || 0, 3);
-          standRow.FUEL_20_35_H = round(b.h_20_35 || 0, 3);
-          standRow.FUEL_35_50_H = round(b.h_35_50 || 0, 3);
-          standRow.FUEL_GT_50_H = round(b.h_gt_50 || 0, 3);
-          standRow.FUEL_3_6_S = round(b.s_3_6 || 0, 3);
-          standRow.FUEL_6_12_S = round(b.s_6_12 || 0, 3);
-          standRow.FUEL_12_20_S = round(b.s_12_20 || 0, 3);
-          standRow.FUEL_20_35_S = round(b.s_20_35 || 0, 3);
-          standRow.FUEL_35_50_S = round(b.s_35_50 || 0, 3);
-          standRow.FUEL_GT_50_S = round(b.s_gt_50 || 0, 3);
-          standRow.FUEL_LITTER = f.Litter_TPAc ?? 0;
-          standRow.FUEL_DUFF = f.Duff_TPAc ?? 0;
-
-          fvsStandInit.push(standRow);
-
-          // Mirror into FVS_PlotInit (Plot_ID = 1)
-          const plotRow = makeBlankRow(FVS_PLOTINIT_COLS);
-          Object.assign(plotRow, standRow);
-          plotRow.PLOT_ID = 1;
-          plotRow.STANDPLOT_ID = `${pid}_1`;
-          fvsPlotInit.push(plotRow);
-        }
-
-        // -------------------------------------------------------------------
-        // 3. BUILD FVS_TreeInit (EXACT BlankDatabase.xlsx SCHEMA)
-        // -------------------------------------------------------------------
+        // 3. Build Trimmed FVS_TreeInit
         const fvsTreeInit = [];
         let treeSeq = 1;
 
-        // Overstory trees (>= minDbh)
         for (const t of trees) {
           const pid = normPlot(t.plot_number);
           const dbh = num(t.dbh, 0);
@@ -642,27 +646,22 @@
           }
 
           const status = String(t.status ?? 'L').trim().toUpperCase();
-          // FVS History: 1 = Live tree, 6 = Dead/Snag at inventory
-          const history = status === 'L' ? 1 : 6;
-
-          const tr = makeBlankRow(FVS_TREEINIT_COLS);
-          tr.STAND_ID = pid;
-          tr.PLOT_ID = 1;
-          tr.STANDPLOT_ID = `${pid}_1`;
-          tr.TREE_ID = treeSeq++;
-          tr.TAG_ID = t.tag_num !== '' ? t.tag_num : '';
-          tr.TREE_COUNT = round(overstoryTpaFactor, 2);
-          tr.HISTORY = history;
-          tr.SPECIES = sp;
-          tr.DIAMETER = round(dbh, 1);
-          tr.DIAMETER_HT = 4.5;
-          tr.HT = ht > 0 ? round(ht, 1) : '';
-          tr.HT_TO_LIVE_CROWN = (htcb >= 0 && ht > 0) ? round(htcb, 1) : '';
-          tr.CRRATIO = crRatio;
-          fvsTreeInit.push(tr);
+          fvsTreeInit.push({
+            STAND_ID: pid,
+            PLOT_ID: 1,
+            TREE_ID: treeSeq++,
+            TAG_ID: t.tag_num !== '' ? t.tag_num : '',
+            TREE_COUNT: round(overstoryTpaFactor, 2),
+            HISTORY: status === 'L' ? 1 : 6,
+            SPECIES: sp,
+            DIAMETER: round(dbh, 1),
+            DIAMETER_HT: 4.5,
+            HT: ht > 0 ? round(ht, 1) : '',
+            HT_TO_LIVE_CROWN: (htcb >= 0 && ht > 0) ? round(htcb, 1) : '',
+            CRRATIO: crRatio
+          });
         }
 
-        // Regeneration records (included in FVS_TreeInit, excluded from summaries)
         for (const r of regen) {
           const pid = normPlot(r.plot_number);
           const count = num(r.count, 0);
@@ -672,31 +671,40 @@
           const scKey = String(r.size_class ?? '').trim().toLowerCase();
           const est = REGEN_SIZE_MAP[scKey] || { dbh: 0.2, ht: 2.0 };
 
-          const tr = makeBlankRow(FVS_TREEINIT_COLS);
-          tr.STAND_ID = pid;
-          tr.PLOT_ID = 1;
-          tr.STANDPLOT_ID = `${pid}_1`;
-          tr.TREE_ID = treeSeq++;
-          tr.TREE_COUNT = round(count * regenTpaFactor, 2);
-          tr.HISTORY = 1;
-          tr.SPECIES = sp;
-          tr.DIAMETER = est.dbh;
-          tr.DIAMETER_HT = 4.5;
-          tr.HT = est.ht;
-          fvsTreeInit.push(tr);
+          fvsTreeInit.push({
+            STAND_ID: pid,
+            PLOT_ID: 1,
+            TREE_ID: treeSeq++,
+            TAG_ID: '',
+            TREE_COUNT: round(count * regenTpaFactor, 2),
+            HISTORY: 1,
+            SPECIES: sp,
+            DIAMETER: est.dbh,
+            DIAMETER_HT: 4.5,
+            HT: est.ht,
+            HT_TO_LIVE_CROWN: '',
+            CRRATIO: ''
+          });
         }
 
-        // -------------------------------------------------------------------
-        // 4. CALCULATE STAND SUMMARIES (OVERALL, BY SPECIES, BY 2" SIZE CLASS)
-        // -------------------------------------------------------------------
+        // 4. Stand Summaries (Includes Latitude/Longitude for ArcGIS)
+        const plotCoords = {};
         const overallMap = {};
         const speciesMap = {};
         const sizeClassMap = {};
 
         for (const p of plots) {
           const pid = normPlot(p.plot_number);
+          plotCoords[pid] = {
+            Latitude: num(p.plot_coordinate_y, ''),
+            Longitude: num(p.plot_coordinate_x, ''),
+            Aspect: p.aspect || '',
+            Slope_Pct: num(p.slope, 0),
+            Elev_Ft: num(p.elevation, '')
+          };
           overallMap[pid] = {
             Plot_ID: pid,
+            ...plotCoords[pid],
             Live_TPA: 0,
             Live_BA_SqFt: 0,
             Live_Additive_SDI: 0,
@@ -711,7 +719,7 @@
           if (!pid || dbh < cfg.minDbh) continue;
 
           if (!overallMap[pid]) {
-            overallMap[pid] = { Plot_ID: pid, Live_TPA: 0, Live_BA_SqFt: 0, Live_Additive_SDI: 0, Dead_TPA: 0, Dead_BA_SqFt: 0 };
+            overallMap[pid] = { Plot_ID: pid, Latitude: '', Longitude: '', Aspect: '', Slope_Pct: 0, Elev_Ft: '', Live_TPA: 0, Live_BA_SqFt: 0, Live_Additive_SDI: 0, Dead_TPA: 0, Dead_BA_SqFt: 0 };
           }
 
           const status = String(t.status ?? 'L').trim().toUpperCase();
@@ -778,33 +786,42 @@
           .sort((a, b) => a.Plot_ID.localeCompare(b.Plot_ID, undefined, { numeric: true }) || a._sort - b._sort)
           .map(finalizeSummaryRow);
 
-        // Clean helper field _bins out of fuelSummaryRows before rendering/exporting
         const cleanFuelSummaries = fuelSummaryRows.map(({ _bins, ...rest }) => rest);
 
-        // Store in state
-        generatedFvsData = { fvsStandInit, fvsPlotInit, fvsTreeInit };
+        // Merge overall stand + fuels into single GIS-ready record list for Map Machine
+        const mergedMapData = summaryOverall.map(st => {
+          const fl = fuelLookupByPlot[st.Plot_ID] || {};
+          return {
+            ...st,
+            Fuel_1hr_TPAc: fl.Fuel_1hr_TPAc ?? 0,
+            Fuel_10hr_TPAc: fl.Fuel_10hr_TPAc ?? 0,
+            Fuel_100hr_TPAc: fl.Fuel_100hr_TPAc ?? 0,
+            Fine_Fuel_TPAc: fl.Fine_Fuel_TPAc ?? 0,
+            CWD_Sound_TPAc: fl.CWD_Sound_TPAc ?? 0,
+            CWD_Rotten_TPAc: fl.CWD_Rotten_TPAc ?? 0,
+            CWD_Total_TPAc: fl.CWD_Total_TPAc ?? 0,
+            Litter_Duff_TPAc: fl.Litter_Duff_TPAc ?? 0,
+            Total_Surface_TPAc: fl.Total_Surface_TPAc ?? 0
+          };
+        });
+
+        generatedFvsData = { fvsStandInit, fvsTreeInit };
         generatedSummaries = {
           overall: summaryOverall,
           species: summaryBySpecies,
           size: summaryBySizeClass,
-          fuels: cleanFuelSummaries
+          fuels: cleanFuelSummaries,
+          mergedGis: mergedMapData
         };
+        mapPlotRecords = mergedMapData;
 
-        // Trigger clean FVS-only Excel download immediately
-        downloadFvsExcel();
-
-        // Show summary viewer panel & re-download button
-        document.getElementById('download-fvs-btn').style.display = 'inline-block';
-        document.getElementById('summary-panel').style.display = 'block';
-        switchSummaryTab('overall');
+        document.getElementById('download-bar').style.display = 'flex';
+        const geoCount = mergedMapData.filter(r => r.Latitude !== '' && r.Longitude !== '').length;
 
         updateStatus(
           'status-openforis',
-          `✅ FVS Database Workbook downloaded!\n` +
-          `• FVS_StandInit: ${fvsStandInit.length} plots (all 64 BlankDatabase columns matched)\n` +
-          `• FVS_PlotInit: ${fvsPlotInit.length} plots\n` +
-          `• FVS_TreeInit: ${fvsTreeInit.length} overstory + regen records\n` +
-          `• Browse, print/PDF, or separately export the Stand & Fuel Summaries below.`
+          `✅ Processed ${plots.length} plots (${geoCount} with GPS coordinates) & ${fvsTreeInit.length} FVS tree/regen records.\n` +
+          `Choose your export below, or send the plots straight to the Little Valley Map Machine.`
         );
 
       } catch (err) {
@@ -813,14 +830,10 @@
       }
     }
 
-    // -----------------------------------------------------------------------
-    // EXPORT FUNCTIONS (SEPARATE FVS WORKBOOK VS. READABLE SUMMARIES)
-    // -----------------------------------------------------------------------
     function downloadFvsExcel() {
       if (!generatedFvsData) return;
       const outWb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedFvsData.fvsStandInit, { header: FVS_STANDINIT_COLS }), 'FVS_StandInit');
-      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedFvsData.fvsPlotInit, { header: FVS_PLOTINIT_COLS }), 'FVS_PlotInit');
       XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedFvsData.fvsTreeInit, { header: FVS_TREEINIT_COLS }), 'FVS_TreeInit');
       const timestamp = new Date().toISOString().split('T')[0];
       XLSX.writeFile(outWb, `Whittell_FVS_Input_${timestamp}.xlsx`);
@@ -829,6 +842,7 @@
     function downloadSummaryExcel() {
       if (!generatedSummaries) return;
       const outWb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedSummaries.mergedGis), 'GIS_Plot_Master');
       XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedSummaries.overall), 'Overall_Stand');
       XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedSummaries.species), 'By_Species');
       XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedSummaries.size), 'By_Size_Class');
@@ -837,81 +851,207 @@
       XLSX.writeFile(outWb, `Whittell_Stand_Summaries_${timestamp}.xlsx`);
     }
 
-    function switchSummaryTab(tabKey) {
-      activeSummaryTab = tabKey;
-      ['overall', 'species', 'size', 'fuels'].forEach(key => {
-        const btn = document.getElementById(`tab-${key}`);
-        if (key === tabKey) btn.classList.remove('secondary');
-        else btn.classList.add('secondary');
+    function sendToMapMachine() {
+      closeModal('modal-openforis');
+      openMapModal();
+    }
+
+    // -----------------------------------------------------------------------
+    // TOOL 2: LITTLE VALLEY COVERAGE MAP MACHINE
+    // -----------------------------------------------------------------------
+    const COLOR_PALETTES = {
+      forest: ['#f7fcb9', '#addd8e', '#41ab5d', '#238443', '#004529'],
+      viridis: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'],
+      fire: ['#ffffb2', '#fecc5c', '#fd8d3c', '#f03b20', '#bd0026']
+    };
+
+    function openMapModal() {
+      openModal('modal-map');
+      setTimeout(() => {
+        initLeafletMap();
+        if (mapPlotRecords.length > 0) {
+          updateMapLayer();
+        } else {
+          updateStatus('map-status', 'ℹ️ Run Tool 1 first or upload a Stand Summary (.xlsx / .csv) file with Latitude & Longitude columns.');
+        }
+      }, 150);
+    }
+
+    function initLeafletMap() {
+      if (leafletMap) {
+        leafletMap.invalidateSize();
+        return;
+      }
+
+      // Centered on Little Valley / Whittell Research Forest (39.250° N, -119.873° W)
+      leafletMap = L.map('little-valley-map', { preferCanvas: true }).setView([39.2503, -119.8728], 14);
+
+      const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles © Esri — Maxar, Earthstar Geographics',
+        crossOrigin: true
       });
-      renderSummaryTable();
+
+      const esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles © Esri',
+        crossOrigin: true
+      });
+
+      const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        attribution: 'Map data © OpenStreetMap contributors, SRTM | Style © OpenTopoMap',
+        crossOrigin: true
+      });
+
+      esriSat.addTo(leafletMap);
+      L.control.layers({
+        'ESRI Satellite Imagery': esriSat,
+        'ESRI Topographic': esriTopo,
+        'OpenTopoMap (Contours)': openTopo
+      }).addTo(leafletMap);
+
+      L.control.scale({ imperial: true, metric: false }).addTo(leafletMap);
+      plotLayerGroup = L.layerGroup().addTo(leafletMap);
     }
 
-    function renderSummaryTable() {
-      if (!generatedSummaries) return;
-      const rows = generatedSummaries[activeSummaryTab] || [];
-      const query = document.getElementById('summary-filter').value.trim().toLowerCase();
-      const container = document.getElementById('summary-table-container');
-
-      const filtered = query
-        ? rows.filter(r => Object.values(r).some(v => String(v).toLowerCase().includes(query)))
-        : rows;
-
-      if (filtered.length === 0) {
-        container.innerHTML = '<p style="padding:1rem; margin:0;">No matching records.</p>';
-        return;
-      }
-
-      const headers = Object.keys(filtered[0]);
-      // Cap DOM rendering at 500 rows for snappy browser performance on 800+ plot exports
-      const displayRows = filtered.slice(0, 500);
-
-      let html = '<table><thead><tr>' + headers.map(h => `<th>${h.replace(/_/g, ' ')}</th>`).join('') + '</tr></thead><tbody>';
-      for (const r of displayRows) {
-        html += '<tr>' + headers.map(h => `<td>${r[h]}</td>`).join('') + '</tr>';
-      }
-      html += '</tbody></table>';
-      if (filtered.length > 500) {
-        html += `<p style="padding:0.5rem 0.75rem; font-size:0.8rem; margin:0;">Showing first 500 of ${filtered.length} rows. Use the filter box above or export to view all rows.</p>`;
-      }
-      container.innerHTML = html;
-    }
-
-    // -----------------------------------------------------------------------
-    // TOOL 2: QUICK SPREADSHEET CLEANER
-    // -----------------------------------------------------------------------
-    async function runCleaner() {
-      const fileInput = document.getElementById('file-input-cleaner');
-      const file = fileInput.files[0];
-      if (!file) {
-        updateStatus('status-cleaner', '⚠️ Please select a file first.');
-        return;
-      }
-      updateStatus('status-cleaner', 'Reading file...');
+    async function loadSummaryFileForMap(event) {
+      const file = event.target.files[0];
+      if (!file) return;
       try {
-        const data = await file.arrayBuffer();
-        const workbook = XLSX.read(data);
-        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-        let rows = XLSX.utils.sheet_to_json(worksheet);
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf);
+        const sheetName = wb.SheetNames.includes('GIS_Plot_Master') ? 'GIS_Plot_Master' : wb.SheetNames[0];
+        mapPlotRecords = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+        updateMapLayer();
+      } catch (err) {
+        updateStatus('map-status', `❌ Error loading summary spreadsheet: ${err.message}`);
+      }
+    }
 
-        const processedRows = rows.map(row => {
-          const cleanRow = {};
-          for (const [key, value] of Object.entries(row)) {
-            cleanRow[key.trim()] = typeof value === 'string' ? value.trim() : value;
-          }
-          cleanRow['Processed_Date'] = new Date().toISOString().split('T')[0];
-          return cleanRow;
+    function getColorForRatio(ratio, paletteKey) {
+      const colors = COLOR_PALETTES[paletteKey] || COLOR_PALETTES.forest;
+      const idx = Math.min(colors.length - 1, Math.max(0, Math.floor(ratio * colors.length)));
+      return colors[idx];
+    }
+
+    function updateMapLayer() {
+      if (!leafletMap || mapPlotRecords.length === 0) return;
+
+      const metricSelect = document.getElementById('map-metric');
+      const metricKey = metricSelect.value;
+      const metricLabel = metricSelect.options[metricSelect.selectedIndex].text;
+      const paletteKey = document.getElementById('map-palette').value;
+      const sizingMode = document.getElementById('map-sizing').value;
+
+      document.getElementById('map-overlay-heading').textContent = `Little Valley Research Station — ${metricLabel}`;
+
+      plotLayerGroup.clearLayers();
+
+      const validPlots = mapPlotRecords.filter(r => {
+        const lat = parseFloat(r.Latitude);
+        const lon = parseFloat(r.Longitude);
+        return Number.isFinite(lat) && Number.isFinite(lon) && lat !== 0 && lon !== 0;
+      });
+
+      if (validPlots.length === 0) {
+        updateStatus('map-status', '⚠️ None of the loaded plots contain valid Latitude/Longitude coordinates.');
+        return;
+      }
+
+      const values = validPlots.map(r => num(r[metricKey], 0));
+      const minVal = Math.min(...values);
+      const maxVal = Math.max(...values);
+      const span = maxVal > minVal ? (maxVal - minVal) : 1;
+
+      const bounds = [];
+
+      for (const p of validPlots) {
+        const lat = parseFloat(p.Latitude);
+        const lon = parseFloat(p.Longitude);
+        const val = num(p[metricKey], 0);
+        const ratio = (val - minVal) / span;
+        const fillColor = getColorForRatio(ratio, paletteKey);
+        const radius = sizingMode === 'proportional' ? (6 + ratio * 14) : 9;
+
+        const marker = L.circleMarker([lat, lon], {
+          radius: radius,
+          fillColor: fillColor,
+          color: '#111',
+          weight: 1.2,
+          opacity: 0.95,
+          fillOpacity: 0.88
         });
 
-        const newWorksheet = XLSX.utils.json_to_sheet(processedRows);
-        const newWorkbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(newWorkbook, newWorksheet, 'Cleaned_Data');
-        const outputFilename = `CLEANED_${file.name.replace(/\.[^/.]+$/, '')}.xlsx`;
-        XLSX.writeFile(newWorkbook, outputFilename);
-        updateStatus('status-cleaner', `✅ Done! Downloaded ${outputFilename}`);
+        marker.bindPopup(`
+          <strong>Plot ${p.Plot_ID}</strong> (Elev: ${p.Elev_Ft || 'N/A'} ft)<br>
+          <hr style="margin:4px 0;">
+          <b>Live BA:</b> ${p.Live_BA_SqFt ?? 0} ft²/ac<br>
+          <b>Live TPA:</b> ${p.Live_TPA ?? 0} trees/ac<br>
+          <b>Additive SDI:</b> ${p.Additive_SDI ?? 0}<br>
+          <b>QMD:</b> ${p.Live_QMD_In ?? 0} in<br>
+          <b>Surface Fuel:</b> ${p.Total_Surface_TPAc ?? 0} tons/ac
+        `);
+
+        marker.addTo(plotLayerGroup);
+        bounds.push([lat, lon]);
+      }
+
+      if (bounds.length > 0) {
+        leafletMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 16 });
+      }
+
+      // Render Legend
+      const colors = COLOR_PALETTES[paletteKey];
+      let legendHtml = `<strong>${metricLabel}</strong><br>`;
+      for (let i = 0; i < colors.length; i++) {
+        const low = round(minVal + (span * i) / colors.length, 1);
+        const high = round(minVal + (span * (i + 1)) / colors.length, 1);
+        legendHtml += `<div><span class="legend-swatch" style="background:${colors[i]};"></span>${low} – ${high}</div>`;
+      }
+      document.getElementById('map-legend').innerHTML = legendHtml;
+
+      updateStatus('map-status', `✅ Mapped ${validPlots.length} geo-referenced plots (out of ${mapPlotRecords.length} total plots in archive).`);
+    }
+
+    function exportGeoJSON() {
+      const validPlots = mapPlotRecords.filter(r => Number.isFinite(parseFloat(r.Latitude)) && Number.isFinite(parseFloat(r.Longitude)));
+      if (validPlots.length === 0) return;
+
+      const geojson = {
+        type: 'FeatureCollection',
+        crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:OGC:1.3:CRS84' } },
+        features: validPlots.map(p => ({
+          type: 'Feature',
+          geometry: {
+            type: 'Point',
+            coordinates: [parseFloat(p.Longitude), parseFloat(p.Latitude)]
+          },
+          properties: { ...p }
+        }))
+      };
+
+      const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const timestamp = new Date().toISOString().split('T')[0];
+      a.href = url;
+      a.download = `LittleValley_Plots_${timestamp}.geojson`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function exportMapPng() {
+      const frame = document.getElementById('map-capture-frame');
+      updateStatus('map-status', '⏳ Rendering high-resolution map PNG...');
+      try {
+        const canvas = await html2canvas(frame, { useCORS: true, scale: 2 });
+        const link = document.createElement('a');
+        const metricKey = document.getElementById('map-metric').value;
+        const timestamp = new Date().toISOString().split('T')[0];
+        link.download = `LittleValley_${metricKey}_${timestamp}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        updateStatus('map-status', '✅ Map image exported!');
       } catch (err) {
-        console.error(err);
-        updateStatus('status-cleaner', `❌ Error: ${err.message}`);
+        updateStatus('map-status', `❌ PNG export error (try switching basemap if tiles blocked CORS): ${err.message}`);
       }
     }
   </script>
