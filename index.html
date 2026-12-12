@@ -153,7 +153,7 @@
   <main class="container">
     <header>
       <h1>🌲 Whittell Research Forest — Data & GIS Hub</h1>
-      <p>Little Valley Research Station data curation, FVS database preparation, and spatial visualization tools. <em>Processed 100% locally in your browser.</em></p>
+      <p>Little Valley Research Station data curation, FVS database preparation, and spatial visualization tools. <em>Processed locally in your browser.</em></p>
     </header>
 
     <!-- DASHBOARD GRID -->
@@ -163,7 +163,7 @@
       <article>
         <div>
           <h3>1. OpenForis → FVS & Stand Summaries</h3>
-          <p>Processes raw OpenForis <code>.zip</code> exports into a streamlined FVS database workbook (<code>FVS_StandInit</code> & <code>FVS_TreeInit</code>) and a separate GIS-ready Stand & Fuel Summary Excel file.</p>
+          <p>Processes raw OpenForis <code>.zip</code> exports into an FVS database workbook (<code>FVS_StandInit</code> & <code>FVS_TreeInit</code> with <code>BAF = -10</code> and <code>INV_PLOT_SIZE = 50</code>) plus a separate GIS-ready Stand & Fuel Summary Excel file.</p>
         </div>
         <button onclick="openModal('modal-openforis')">Launch FVS & Summary Tool</button>
       </article>
@@ -308,7 +308,7 @@
   <script>
     let generatedFvsData = null;
     let generatedSummaries = null;
-    let mapPlotRecords = []; // Merged plot + stand + fuel records with coordinates
+    let mapPlotRecords = [];
     let leafletMap = null;
     let plotLayerGroup = null;
 
@@ -452,8 +452,9 @@
         dbhBin: num(document.getElementById('cfg-dbh-bin').value, 2)
       };
 
-      const overstoryTpaFactor = 1 / cfg.overstoryAcres;
-      const regenTpaFactor = 1 / cfg.regenAcres;
+      // Expansion factors for standalone summary tables (FVS uses BAF=-10 & INV_PLOT_SIZE=50 internally)
+      const overstoryTpaFactor = 1 / cfg.overstoryAcres; // 10 for 1/10 ac
+      const regenSubplotInverse = round(1 / cfg.regenAcres, 2); // 50 for 1/50 ac
 
       updateStatus('status-openforis', '⏳ Unzipping archive and computing FVS & GIS summaries...');
 
@@ -587,7 +588,7 @@
           fuelLookupByPlot[pid] = fuelRecord;
         }
 
-        // 2. Build Trimmed FVS_StandInit
+        // 2. Build FVS_StandInit (BAF = -10 for 1/10 ac overstory, INV_PLOT_SIZE = 50 for 1/50 ac regen)
         const fvsStandInit = plots.map(p => {
           const pid = normPlot(p.plot_number);
           const f = fuelLookupByPlot[pid] || {};
@@ -602,8 +603,8 @@
             ASPECT: parseAspect(p.aspect),
             SLOPE: num(p.slope, 0),
             ELEVFT: num(p.elevation, ''),
-            BASAL_AREA_FACTOR: 0,
-            INV_PLOT_SIZE: round(1 / cfg.overstoryAcres, 2),
+            BASAL_AREA_FACTOR: -round(overstoryTpaFactor, 2), // -10 signals 1/10 ac fixed plot in FVS
+            INV_PLOT_SIZE: regenSubplotInverse,              // 50 signals 1/50 ac subplot for trees < BRK_DBH
             BRK_DBH: cfg.minDbh,
             NUM_PLOTS: 1,
             SAM_WT: 1,
@@ -628,7 +629,9 @@
           };
         });
 
-        // 3. Build Trimmed FVS_TreeInit
+        // 3. Build FVS_TreeInit
+        //    - Trees >= BRK_DBH (4.5"): TREE_COUNT left blank ('') so FVS multiplies by 10 via BAF = -10
+        //    - Regen (< BRK_DBH): TREE_COUNT holds raw subplot stem count so FVS multiplies by INV_PLOT_SIZE = 50
         const fvsTreeInit = [];
         let treeSeq = 1;
 
@@ -651,7 +654,7 @@
             PLOT_ID: 1,
             TREE_ID: treeSeq++,
             TAG_ID: t.tag_num !== '' ? t.tag_num : '',
-            TREE_COUNT: round(overstoryTpaFactor, 2),
+            TREE_COUNT: '', // Blank for trees >= BRK_DBH; FVS expands via BAF = -10
             HISTORY: status === 'L' ? 1 : 6,
             SPECIES: sp,
             DIAMETER: round(dbh, 1),
@@ -676,7 +679,7 @@
             PLOT_ID: 1,
             TREE_ID: treeSeq++,
             TAG_ID: '',
-            TREE_COUNT: round(count * regenTpaFactor, 2),
+            TREE_COUNT: count, // Raw subplot tally; FVS multiplies by INV_PLOT_SIZE = 50
             HISTORY: 1,
             SPECIES: sp,
             DIAMETER: est.dbh,
@@ -788,7 +791,6 @@
 
         const cleanFuelSummaries = fuelSummaryRows.map(({ _bins, ...rest }) => rest);
 
-        // Merge overall stand + fuels into single GIS-ready record list for Map Machine
         const mergedMapData = summaryOverall.map(st => {
           const fl = fuelLookupByPlot[st.Plot_ID] || {};
           return {
@@ -821,7 +823,8 @@
         updateStatus(
           'status-openforis',
           `✅ Processed ${plots.length} plots (${geoCount} with GPS coordinates) & ${fvsTreeInit.length} FVS tree/regen records.\n` +
-          `Choose your export below, or send the plots straight to the Little Valley Map Machine.`
+          `• FVS_StandInit: BASAL_AREA_FACTOR = -${overstoryTpaFactor}, INV_PLOT_SIZE = ${regenSubplotInverse}, BRK_DBH = ${cfg.minDbh}\n` +
+          `• FVS_TreeInit: TREE_COUNT left blank for overstory (≥${cfg.minDbh}"); raw subplot tally kept for regen.`
         );
 
       } catch (err) {
@@ -883,7 +886,6 @@
         return;
       }
 
-      // Centered on Little Valley / Whittell Research Forest (39.250° N, -119.873° W)
       leafletMap = L.map('little-valley-map', { preferCanvas: true }).setView([39.2503, -119.8728], 14);
 
       const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
@@ -998,7 +1000,6 @@
         leafletMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 16 });
       }
 
-      // Render Legend
       const colors = COLOR_PALETTES[paletteKey];
       let legendHtml = `<strong>${metricLabel}</strong><br>`;
       for (let i = 0; i < colors.length; i++) {
