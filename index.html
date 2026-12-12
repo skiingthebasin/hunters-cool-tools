@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-  <!-- html2canvas: Export Map View to PNG -->
+  <!-- html2canvas: Export Portrait Map View to PNG -->
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
   <style>
@@ -33,16 +33,16 @@
       margin-bottom: 0;
     }
     dialog article {
-      min-width: min(980px, 96vw);
-      max-height: 94vh;
+      min-width: min(1040px, 96vw);
+      max-height: 95vh;
     }
     .status-box {
       padding: 0.85rem;
       border-radius: var(--pico-border-radius);
       background-color: var(--pico-code-background-color);
       font-family: monospace;
-      font-size: 0.85rem;
-      margin-top: 1rem;
+      font-size: 0.82rem;
+      margin-top: 0.75rem;
       white-space: pre-wrap;
       display: none;
     }
@@ -74,77 +74,177 @@
       margin-bottom: 0;
     }
 
-    /* Map Machine Styles */
-    .map-controls {
+    /* =====================================================================
+       PORTRAIT MAP MACHINE (Skiing-the-Basin Inspired Topographic Layout)
+       ===================================================================== */
+    .map-workspace {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 0.75rem;
-      margin-bottom: 0.75rem;
+      grid-template-columns: 310px 1fr;
+      gap: 1.25rem;
+      align-items: start;
     }
-    .map-controls label {
-      font-size: 0.82rem;
+    @media (max-width: 820px) {
+      .map-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+    .map-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .map-sidebar label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
       margin-bottom: 0;
     }
-    .map-controls select, .map-controls input {
-      margin-bottom: 0;
+    .map-sidebar select, .map-sidebar input[type="file"] {
+      margin-bottom: 0.25rem;
       padding: 0.4rem 0.6rem;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
+    }
+    .plot-inspector-card {
+      background: var(--pico-code-background-color);
+      border-left: 3px solid #2e6f40;
+      padding: 0.75rem;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .plot-inspector-card h5 {
+      margin: 0 0 0.35rem 0;
+      font-size: 0.9rem;
+    }
+
+    /* Portrait Cartographic Frame (3:4 Aspect Ratio) */
+    .portrait-stage {
+      display: flex;
+      justify-content: center;
+      background: #161817;
+      padding: 0.75rem;
+      border-radius: var(--pico-border-radius);
     }
     #map-capture-frame {
       position: relative;
-      border: 1px solid var(--pico-muted-border-color);
-      border-radius: var(--pico-border-radius);
+      width: 100%;
+      max-width: 520px;
+      aspect-ratio: 3 / 4;
+      min-height: 600px;
+      max-height: 72vh;
+      border: 2px solid #2c302e;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
       overflow: hidden;
-      background: #1a1f1c;
+      background: #e8e4d8;
     }
+    #little-valley-map {
+      height: 100%;
+      width: 100%;
+    }
+    /* Crisp Topographic Map Header Banner */
     #map-title-overlay {
       position: absolute;
       top: 12px;
-      left: 54px;
+      left: 52px;
+      right: 52px;
       z-index: 1000;
-      background: rgba(255, 255, 255, 0.92);
-      color: #111;
-      padding: 0.45rem 0.85rem;
-      border-radius: 4px;
-      box-shadow: 0 1px 5px rgba(0,0,0,0.25);
+      background: rgba(250, 248, 242, 0.94);
+      color: #1c1e1d;
+      padding: 0.45rem 0.75rem;
+      border: 1px solid rgba(28, 30, 29, 0.25);
+      border-radius: 3px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
       pointer-events: none;
     }
     #map-title-overlay h4 {
       margin: 0;
-      font-size: 0.95rem;
-      color: #111;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #1c1e1d;
     }
     #map-title-overlay small {
       display: block;
-      font-size: 0.75rem;
-      color: #444;
+      font-size: 0.72rem;
+      color: #4f5451;
+      font-family: monospace;
     }
-    #little-valley-map {
-      height: 460px;
-      width: 100%;
-    }
-    #map-legend {
+    /* North Arrow Badge */
+    #map-north-arrow {
       position: absolute;
-      bottom: 22px;
+      top: 12px;
       right: 12px;
       z-index: 1000;
-      background: rgba(255, 255, 255, 0.94);
-      color: #111;
-      padding: 0.6rem 0.8rem;
-      border-radius: 4px;
-      box-shadow: 0 1px 5px rgba(0,0,0,0.25);
-      font-size: 0.78rem;
+      width: 32px;
+      height: 32px;
+      background: rgba(250, 248, 242, 0.94);
+      color: #1c1e1d;
+      border: 1px solid rgba(28, 30, 29, 0.25);
+      border-radius: 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.72rem;
+      line-height: 1;
+      pointer-events: none;
+    }
+    /* Live Coordinate Readout Pill (Bottom-Left) */
+    #map-coord-pill {
+      position: absolute;
+      bottom: 26px;
+      left: 10px;
+      z-index: 1000;
+      background: rgba(28, 30, 29, 0.85);
+      color: #f4f1ea;
+      padding: 0.22rem 0.55rem;
+      border-radius: 3px;
+      font-family: monospace;
+      font-size: 0.72rem;
+      pointer-events: none;
+    }
+    /* Cartographic Legend Card (Bottom-Right) */
+    #map-legend {
+      position: absolute;
+      bottom: 24px;
+      right: 10px;
+      z-index: 1000;
+      background: rgba(250, 248, 242, 0.95);
+      color: #1c1e1d;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid rgba(28, 30, 29, 0.25);
+      border-radius: 3px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      font-size: 0.75rem;
       line-height: 1.45;
-      min-width: 145px;
+      min-width: 138px;
     }
     .legend-swatch {
       display: inline-block;
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
       margin-right: 6px;
       vertical-align: middle;
-      border: 1px solid rgba(0,0,0,0.4);
+      border: 1px solid rgba(0,0,0,0.55);
+    }
+    .leaflet-reset-btn {
+      background: #fff;
+      width: 30px;
+      height: 30px;
+      line-height: 28px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: bold;
+      color: #1c1e1d;
+      cursor: pointer;
+      display: block;
+      text-decoration: none;
+    }
+    .leaflet-reset-btn:hover {
+      background: #f4f4f4;
     }
   </style>
 </head>
@@ -172,7 +272,7 @@
       <article>
         <div>
           <h3>2. Little Valley Coverage Map Machine</h3>
-          <p>Interactive cartographic viewer for Little Valley plot metrics (BA, TPA, SDI, QMD, Surface Fuels). Exports ArcGIS-ready <code>.geojson</code> layers and high-res map figures.</p>
+          <p>Portrait cartographic viewer for Little Valley plot metrics (BA, TPA, SDI, QMD, Surface Fuels). Auto-zooms to the station layout and exports ArcGIS <code>.geojson</code> layers or portrait <code>.png</code> maps.</p>
         </div>
         <button class="secondary" onclick="openMapModal()">Launch Map Machine</button>
       </article>
@@ -240,7 +340,7 @@
   </dialog>
 
   <!-- ===================================================================== -->
-  <!-- TOOL 2 MODAL: Little Valley Coverage Map Machine                      -->
+  <!-- TOOL 2 MODAL: Portrait Little Valley Coverage Map Machine             -->
   <!-- ===================================================================== -->
   <dialog id="modal-map">
     <article>
@@ -249,55 +349,74 @@
         <h3>🗺️ Little Valley Research Station — Coverage Map Machine</h3>
       </header>
 
-      <div class="map-controls">
-        <label>Data Source (or load from Tool 1):
-          <input type="file" id="map-file-input" accept=".xlsx, .xls, .csv" onchange="loadSummaryFileForMap(event)">
-        </label>
-        <label>Display Metric:
-          <select id="map-metric" onchange="updateMapLayer()">
-            <option value="Live_BA_SqFt">Live Basal Area (ft²/ac)</option>
-            <option value="Live_TPA">Live Trees Per Acre (TPA)</option>
-            <option value="Additive_SDI">Additive SDI</option>
-            <option value="Reineke_SDI">Reineke's SDI</option>
-            <option value="Live_QMD_In">Quadratic Mean Diameter (in)</option>
-            <option value="Dead_BA_SqFt">Dead / Snag Basal Area (ft²/ac)</option>
-            <option value="Total_Surface_TPAc">Total Surface Fuel (tons/ac)</option>
-            <option value="CWD_Total_TPAc">1000-hr CWD Fuel (tons/ac)</option>
-            <option value="Fine_Fuel_TPAc">Fine Woody Fuel 1–100hr (tons/ac)</option>
-            <option value="Litter_Duff_TPAc">Litter + Duff (tons/ac)</option>
-          </select>
-        </label>
-        <label>Color Palette:
-          <select id="map-palette" onchange="updateMapLayer()">
-            <option value="forest">Forest Canopy (Gold → Emerald)</option>
-            <option value="viridis">Viridis (Purple → Teal → Yellow)</option>
-            <option value="fire">Fuel Hazard (Cream → Orange → Crimson)</option>
-          </select>
-        </label>
-        <label>Point Sizing:
-          <select id="map-sizing" onchange="updateMapLayer()">
-            <option value="proportional">Proportional + Color Ramp</option>
-            <option value="uniform">Uniform Circles + Color Ramp</option>
-          </select>
-        </label>
-      </div>
+      <div class="map-workspace">
+        <!-- Left Controls & Plot Inspector Sidebar -->
+        <div class="map-sidebar">
+          <div>
+            <label for="map-file-input">1. Summary File (or load from Tool 1)</label>
+            <input type="file" id="map-file-input" accept=".xlsx, .xls, .csv" onchange="loadSummaryFileForMap(event)">
+          </div>
 
-      <div id="map-status" class="status-box" style="margin-top:0; margin-bottom:0.75rem;"></div>
+          <div>
+            <label for="map-metric">2. Coverage Metric</label>
+            <select id="map-metric" onchange="updateMapLayer()">
+              <option value="Live_BA_SqFt">Live Basal Area (ft²/ac)</option>
+              <option value="Live_TPA">Live Trees Per Acre (TPA)</option>
+              <option value="Additive_SDI">Additive SDI</option>
+              <option value="Reineke_SDI">Reineke's SDI</option>
+              <option value="Live_QMD_In">Quadratic Mean Diameter (in)</option>
+              <option value="Dead_BA_SqFt">Dead / Snag Basal Area (ft²/ac)</option>
+              <option value="Total_Surface_TPAc">Total Surface Fuel (tons/ac)</option>
+              <option value="CWD_Total_TPAc">1000-hr CWD Fuel (tons/ac)</option>
+              <option value="Fine_Fuel_TPAc">Fine Woody Fuel 1–100hr (tons/ac)</option>
+              <option value="Litter_Duff_TPAc">Litter + Duff (tons/ac)</option>
+            </select>
+          </div>
 
-      <!-- Capturable Map Frame -->
-      <div id="map-capture-frame">
-        <div id="map-title-overlay">
-          <h4 id="map-overlay-heading">Little Valley Research Station — Live Basal Area (ft²/ac)</h4>
-          <small id="map-overlay-sub">Whittell Forest Permanent Plots (WGS84 / EPSG:4326)</small>
+          <div>
+            <label for="map-palette">3. Color Ramp</label>
+            <select id="map-palette" onchange="updateMapLayer()">
+              <option value="basin">Basin Alpine (Sand → Sage → Pine)</option>
+              <option value="viridis">Viridis (Indigo → Teal → Gold)</option>
+              <option value="fire">Fuel Hazard (Cream → Amber → Crimson)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="map-sizing">4. Marker Geometry</label>
+            <select id="map-sizing" onchange="updateMapLayer()">
+              <option value="proportional">Proportional + Color Ramp</option>
+              <option value="uniform">Crisp Dots + Color Ramp</option>
+            </select>
+          </div>
+
+          <div class="plot-inspector-card" id="plot-inspector">
+            <h5>Plot Inspector</h5>
+            Click any plot circle on the map to inspect its stand structure, elevation, and fuel profile.
+          </div>
+
+          <div id="map-status" class="status-box" style="margin-top:0;"></div>
         </div>
-        <div id="little-valley-map"></div>
-        <div id="map-legend"></div>
+
+        <!-- Right Portrait Map Canvas -->
+        <div class="portrait-stage">
+          <div id="map-capture-frame">
+            <div id="map-title-overlay">
+              <h4 id="map-overlay-heading">Little Valley — Live Basal Area (ft²/ac)</h4>
+              <small id="map-overlay-sub">Whittell Research Forest · Carson Range, NV</small>
+            </div>
+            <div id="map-north-arrow" title="True North">▲<br>N</div>
+            <div id="little-valley-map"></div>
+            <div id="map-coord-pill">N 39°15.6' · W 119°52.5'</div>
+            <div id="map-legend"></div>
+          </div>
+        </div>
       </div>
 
       <footer>
         <button class="secondary" onclick="closeModal('modal-map')">Close</button>
         <button class="outline" onclick="exportGeoJSON()">🌐 Export ArcGIS GeoJSON</button>
-        <button onclick="exportMapPng()">🖼️ Export Map Image (.png)</button>
+        <button onclick="exportMapPng()">🖼️ Export Portrait Map (.png)</button>
       </footer>
     </article>
   </dialog>
@@ -311,6 +430,7 @@
     let mapPlotRecords = [];
     let leafletMap = null;
     let plotLayerGroup = null;
+    let lastValidBounds = null;
 
     function openModal(id) { document.getElementById(id).showModal(); }
     function closeModal(id) { document.getElementById(id).close(); }
@@ -452,9 +572,8 @@
         dbhBin: num(document.getElementById('cfg-dbh-bin').value, 2)
       };
 
-      // Expansion factors for standalone summary tables (FVS uses BAF=-10 & INV_PLOT_SIZE=50 internally)
-      const overstoryTpaFactor = 1 / cfg.overstoryAcres; // 10 for 1/10 ac
-      const regenSubplotInverse = round(1 / cfg.regenAcres, 2); // 50 for 1/50 ac
+      const overstoryTpaFactor = 1 / cfg.overstoryAcres;
+      const regenSubplotInverse = round(1 / cfg.regenAcres, 2);
 
       updateStatus('status-openforis', '⏳ Unzipping archive and computing FVS & GIS summaries...');
 
@@ -588,7 +707,7 @@
           fuelLookupByPlot[pid] = fuelRecord;
         }
 
-        // 2. Build FVS_StandInit (BAF = -10 for 1/10 ac overstory, INV_PLOT_SIZE = 50 for 1/50 ac regen)
+        // 2. Build FVS_StandInit (BAF = -10, INV_PLOT_SIZE = 50)
         const fvsStandInit = plots.map(p => {
           const pid = normPlot(p.plot_number);
           const f = fuelLookupByPlot[pid] || {};
@@ -603,8 +722,8 @@
             ASPECT: parseAspect(p.aspect),
             SLOPE: num(p.slope, 0),
             ELEVFT: num(p.elevation, ''),
-            BASAL_AREA_FACTOR: -round(overstoryTpaFactor, 2), // -10 signals 1/10 ac fixed plot in FVS
-            INV_PLOT_SIZE: regenSubplotInverse,              // 50 signals 1/50 ac subplot for trees < BRK_DBH
+            BASAL_AREA_FACTOR: -round(overstoryTpaFactor, 2),
+            INV_PLOT_SIZE: regenSubplotInverse,
             BRK_DBH: cfg.minDbh,
             NUM_PLOTS: 1,
             SAM_WT: 1,
@@ -629,9 +748,7 @@
           };
         });
 
-        // 3. Build FVS_TreeInit
-        //    - Trees >= BRK_DBH (4.5"): TREE_COUNT left blank ('') so FVS multiplies by 10 via BAF = -10
-        //    - Regen (< BRK_DBH): TREE_COUNT holds raw subplot stem count so FVS multiplies by INV_PLOT_SIZE = 50
+        // 3. Build FVS_TreeInit (Blank TREE_COUNT for >= 4.5" DBH)
         const fvsTreeInit = [];
         let treeSeq = 1;
 
@@ -654,7 +771,7 @@
             PLOT_ID: 1,
             TREE_ID: treeSeq++,
             TAG_ID: t.tag_num !== '' ? t.tag_num : '',
-            TREE_COUNT: '', // Blank for trees >= BRK_DBH; FVS expands via BAF = -10
+            TREE_COUNT: '',
             HISTORY: status === 'L' ? 1 : 6,
             SPECIES: sp,
             DIAMETER: round(dbh, 1),
@@ -679,7 +796,7 @@
             PLOT_ID: 1,
             TREE_ID: treeSeq++,
             TAG_ID: '',
-            TREE_COUNT: count, // Raw subplot tally; FVS multiplies by INV_PLOT_SIZE = 50
+            TREE_COUNT: count,
             HISTORY: 1,
             SPECIES: sp,
             DIAMETER: est.dbh,
@@ -690,24 +807,20 @@
           });
         }
 
-        // 4. Stand Summaries (Includes Latitude/Longitude for ArcGIS)
-        const plotCoords = {};
+        // 4. Stand Summaries
         const overallMap = {};
         const speciesMap = {};
         const sizeClassMap = {};
 
         for (const p of plots) {
           const pid = normPlot(p.plot_number);
-          plotCoords[pid] = {
+          overallMap[pid] = {
+            Plot_ID: pid,
             Latitude: num(p.plot_coordinate_y, ''),
             Longitude: num(p.plot_coordinate_x, ''),
             Aspect: p.aspect || '',
             Slope_Pct: num(p.slope, 0),
-            Elev_Ft: num(p.elevation, '')
-          };
-          overallMap[pid] = {
-            Plot_ID: pid,
-            ...plotCoords[pid],
+            Elev_Ft: num(p.elevation, ''),
             Live_TPA: 0,
             Live_BA_SqFt: 0,
             Live_Additive_SDI: 0,
@@ -823,8 +936,8 @@
         updateStatus(
           'status-openforis',
           `✅ Processed ${plots.length} plots (${geoCount} with GPS coordinates) & ${fvsTreeInit.length} FVS tree/regen records.\n` +
-          `• FVS_StandInit: BASAL_AREA_FACTOR = -${overstoryTpaFactor}, INV_PLOT_SIZE = ${regenSubplotInverse}, BRK_DBH = ${cfg.minDbh}\n` +
-          `• FVS_TreeInit: TREE_COUNT left blank for overstory (≥${cfg.minDbh}"); raw subplot tally kept for regen.`
+          `• FVS_StandInit: BAF = -${overstoryTpaFactor}, INV_PLOT_SIZE = ${regenSubplotInverse}, BRK_DBH = ${cfg.minDbh}\n` +
+          `• FVS_TreeInit: TREE_COUNT blank for overstory (≥${cfg.minDbh}"); raw subplot count kept for regen.`
         );
 
       } catch (err) {
@@ -860,58 +973,99 @@
     }
 
     // -----------------------------------------------------------------------
-    // TOOL 2: LITTLE VALLEY COVERAGE MAP MACHINE
+    // TOOL 2: PORTRAIT LITTLE VALLEY COVERAGE MAP MACHINE
     // -----------------------------------------------------------------------
     const COLOR_PALETTES = {
-      forest: ['#f7fcb9', '#addd8e', '#41ab5d', '#238443', '#004529'],
+      basin: ['#f3e79b', '#a8d582', '#4ea868', '#1d7849', '#0b4228'],
       viridis: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'],
       fire: ['#ffffb2', '#fecc5c', '#fd8d3c', '#f03b20', '#bd0026']
     };
 
+    function formatDegMin(lat, lon) {
+      const ns = lat >= 0 ? 'N' : 'S';
+      const ew = lon >= 0 ? 'E' : 'W';
+      const absLat = Math.abs(lat);
+      const absLon = Math.abs(lon);
+      const latDeg = Math.floor(absLat);
+      const latMin = ((absLat - latDeg) * 60).toFixed(1);
+      const lonDeg = Math.floor(absLon);
+      const lonMin = ((absLon - lonDeg) * 60).toFixed(1);
+      return `${ns} ${latDeg}°${latMin}' · ${ew} ${lonDeg}°${lonMin}'`;
+    }
+
     function openMapModal() {
       openModal('modal-map');
-      setTimeout(() => {
-        initLeafletMap();
-        if (mapPlotRecords.length > 0) {
-          updateMapLayer();
-        } else {
-          updateStatus('map-status', 'ℹ️ Run Tool 1 first or upload a Stand Summary (.xlsx / .csv) file with Latitude & Longitude columns.');
-        }
-      }, 150);
+      // Wait for <dialog> layout to settle so Leaflet calculates exact portrait dimensions
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          initLeafletMap();
+          if (mapPlotRecords.length > 0) {
+            updateMapLayer();
+          } else {
+            updateStatus('map-status', 'ℹ️ Run Tool 1 first or upload a Stand Summary (.xlsx / .csv) file with Latitude & Longitude columns.');
+          }
+        }, 120);
+      });
     }
 
     function initLeafletMap() {
-      if (leafletMap) {
-        leafletMap.invalidateSize();
-        return;
+      if (!leafletMap) {
+        // Default portrait view centered tightly on Little Valley (39.261° N, -119.875° W)
+        leafletMap = L.map('little-valley-map', { preferCanvas: true }).setView([39.261, -119.875], 14);
+
+        const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap, SRTM | OpenTopoMap',
+          crossOrigin: true
+        });
+
+        const esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles © Esri',
+          crossOrigin: true
+        });
+
+        const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles © Esri — Maxar, Earthstar Geographics',
+          crossOrigin: true
+        });
+
+        // Default to crisp topographic contour map matching Skiing the Basin aesthetic
+        openTopo.addTo(leafletMap);
+
+        L.control.layers({
+          'Topographic Contours': openTopo,
+          'ESRI Terrain Topo': esriTopo,
+          'Satellite Imagery': esriSat
+        }, null, { position: 'topleft' }).addTo(leafletMap);
+
+        L.control.scale({ imperial: true, metric: false, position: 'bottomleft' }).addTo(leafletMap);
+
+        // Home/Reset Zoom Button (⌂)
+        const ResetControl = L.Control.extend({
+          options: { position: 'topleft' },
+          onAdd: function() {
+            const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+            const btn = L.DomUtil.create('a', 'leaflet-reset-btn', container);
+            btn.innerHTML = '⌂';
+            btn.title = 'Zoom to Little Valley Plots';
+            btn.href = '#';
+            btn.onclick = (e) => {
+              e.preventDefault();
+              if (lastValidBounds) leafletMap.fitBounds(lastValidBounds, { padding: [32, 32] });
+            };
+            return container;
+          }
+        });
+        leafletMap.addControl(new ResetControl());
+
+        // Live coordinate readout on cursor move
+        leafletMap.on('mousemove', (e) => {
+          document.getElementById('map-coord-pill').textContent = formatDegMin(e.latlng.lat, e.latlng.lng);
+        });
+
+        plotLayerGroup = L.layerGroup().addTo(leafletMap);
       }
 
-      leafletMap = L.map('little-valley-map', { preferCanvas: true }).setView([39.2503, -119.8728], 14);
-
-      const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles © Esri — Maxar, Earthstar Geographics',
-        crossOrigin: true
-      });
-
-      const esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
-        attribution: 'Tiles © Esri',
-        crossOrigin: true
-      });
-
-      const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-        attribution: 'Map data © OpenStreetMap contributors, SRTM | Style © OpenTopoMap',
-        crossOrigin: true
-      });
-
-      esriSat.addTo(leafletMap);
-      L.control.layers({
-        'ESRI Satellite Imagery': esriSat,
-        'ESRI Topographic': esriTopo,
-        'OpenTopoMap (Contours)': openTopo
-      }).addTo(leafletMap);
-
-      L.control.scale({ imperial: true, metric: false }).addTo(leafletMap);
-      plotLayerGroup = L.layerGroup().addTo(leafletMap);
+      leafletMap.invalidateSize();
     }
 
     async function loadSummaryFileForMap(event) {
@@ -929,7 +1083,7 @@
     }
 
     function getColorForRatio(ratio, paletteKey) {
-      const colors = COLOR_PALETTES[paletteKey] || COLOR_PALETTES.forest;
+      const colors = COLOR_PALETTES[paletteKey] || COLOR_PALETTES.basin;
       const idx = Math.min(colors.length - 1, Math.max(0, Math.floor(ratio * colors.length)));
       return colors[idx];
     }
@@ -937,21 +1091,33 @@
     function updateMapLayer() {
       if (!leafletMap || mapPlotRecords.length === 0) return;
 
+      leafletMap.invalidateSize();
+
       const metricSelect = document.getElementById('map-metric');
       const metricKey = metricSelect.value;
       const metricLabel = metricSelect.options[metricSelect.selectedIndex].text;
       const paletteKey = document.getElementById('map-palette').value;
       const sizingMode = document.getElementById('map-sizing').value;
 
-      document.getElementById('map-overlay-heading').textContent = `Little Valley Research Station — ${metricLabel}`;
+      document.getElementById('map-overlay-heading').textContent = `Little Valley — ${metricLabel}`;
 
       plotLayerGroup.clearLayers();
 
-      const validPlots = mapPlotRecords.filter(r => {
+      // Filter to valid Tahoe/Carson Range coordinates (prevents bad GPS spikes like Plot 112 from zooming out to the whole planet)
+      const allGeoPlots = mapPlotRecords.filter(r => {
         const lat = parseFloat(r.Latitude);
         const lon = parseFloat(r.Longitude);
         return Number.isFinite(lat) && Number.isFinite(lon) && lat !== 0 && lon !== 0;
       });
+
+      const inBoundsPlots = allGeoPlots.filter(r => {
+        const lat = parseFloat(r.Latitude);
+        const lon = parseFloat(r.Longitude);
+        return lat >= 38.5 && lat <= 40.0 && lon >= -120.5 && lon <= -119.0;
+      });
+
+      const outlierCount = allGeoPlots.length - inBoundsPlots.length;
+      const validPlots = inBoundsPlots.length > 0 ? inBoundsPlots : allGeoPlots;
 
       if (validPlots.length === 0) {
         updateStatus('map-status', '⚠️ None of the loaded plots contain valid Latitude/Longitude coordinates.');
@@ -963,7 +1129,7 @@
       const maxVal = Math.max(...values);
       const span = maxVal > minVal ? (maxVal - minVal) : 1;
 
-      const bounds = [];
+      const coords = [];
 
       for (const p of validPlots) {
         const lat = parseFloat(p.Latitude);
@@ -971,33 +1137,36 @@
         const val = num(p[metricKey], 0);
         const ratio = (val - minVal) / span;
         const fillColor = getColorForRatio(ratio, paletteKey);
-        const radius = sizingMode === 'proportional' ? (6 + ratio * 14) : 9;
+        const radius = sizingMode === 'proportional' ? (5 + ratio * 11) : 7.5;
 
         const marker = L.circleMarker([lat, lon], {
           radius: radius,
           fillColor: fillColor,
-          color: '#111',
-          weight: 1.2,
+          color: '#1c1e1d',
+          weight: 1.25,
           opacity: 0.95,
-          fillOpacity: 0.88
+          fillOpacity: 0.9
         });
 
-        marker.bindPopup(`
-          <strong>Plot ${p.Plot_ID}</strong> (Elev: ${p.Elev_Ft || 'N/A'} ft)<br>
-          <hr style="margin:4px 0;">
-          <b>Live BA:</b> ${p.Live_BA_SqFt ?? 0} ft²/ac<br>
-          <b>Live TPA:</b> ${p.Live_TPA ?? 0} trees/ac<br>
-          <b>Additive SDI:</b> ${p.Additive_SDI ?? 0}<br>
-          <b>QMD:</b> ${p.Live_QMD_In ?? 0} in<br>
-          <b>Surface Fuel:</b> ${p.Total_Surface_TPAc ?? 0} tons/ac
-        `);
+        marker.on('click', () => {
+          document.getElementById('plot-inspector').innerHTML = `
+            <h5>Plot ${p.Plot_ID} · Elev ${p.Elev_Ft || 'N/A'} ft</h5>
+            <b>Aspect / Slope:</b> ${p.Aspect || '—'} / ${p.Slope_Pct ?? 0}%<br>
+            <b>Live BA:</b> ${p.Live_BA_SqFt ?? 0} ft²/ac · <b>TPA:</b> ${p.Live_TPA ?? 0}<br>
+            <b>QMD:</b> ${p.Live_QMD_In ?? 0}" · <b>Add. SDI:</b> ${p.Additive_SDI ?? 0}<br>
+            <b>Dead BA:</b> ${p.Dead_BA_SqFt ?? 0} ft²/ac (${p.Dead_TPA ?? 0} TPA)<br>
+            <b>Surface Fuel:</b> ${p.Total_Surface_TPAc ?? 0} t/ac (CWD: ${p.CWD_Total_TPAc ?? 0})
+          `;
+        });
 
+        marker.bindTooltip(`Plot ${p.Plot_ID}: ${val}`, { direction: 'top', offset: [0, -6] });
         marker.addTo(plotLayerGroup);
-        bounds.push([lat, lon]);
+        coords.push([lat, lon]);
       }
 
-      if (bounds.length > 0) {
-        leafletMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 16 });
+      if (coords.length > 0) {
+        lastValidBounds = L.latLngBounds(coords);
+        leafletMap.fitBounds(lastValidBounds, { padding: [32, 32], maxZoom: 16 });
       }
 
       const colors = COLOR_PALETTES[paletteKey];
@@ -1009,11 +1178,19 @@
       }
       document.getElementById('map-legend').innerHTML = legendHtml;
 
-      updateStatus('map-status', `✅ Mapped ${validPlots.length} geo-referenced plots (out of ${mapPlotRecords.length} total plots in archive).`);
+      let statusMsg = `✅ Mapped ${validPlots.length} Little Valley plots (auto-zoomed to extent).`;
+      if (outlierCount > 0) {
+        statusMsg += `\n⚠️ Excluded ${outlierCount} plot(s) with out-of-range GPS coordinates (e.g., Plot 112).`;
+      }
+      updateStatus('map-status', statusMsg);
     }
 
     function exportGeoJSON() {
-      const validPlots = mapPlotRecords.filter(r => Number.isFinite(parseFloat(r.Latitude)) && Number.isFinite(parseFloat(r.Longitude)));
+      const validPlots = mapPlotRecords.filter(r => {
+        const lat = parseFloat(r.Latitude);
+        const lon = parseFloat(r.Longitude);
+        return Number.isFinite(lat) && Number.isFinite(lon) && lat !== 0 && lon !== 0;
+      });
       if (validPlots.length === 0) return;
 
       const geojson = {
@@ -1041,7 +1218,7 @@
 
     async function exportMapPng() {
       const frame = document.getElementById('map-capture-frame');
-      updateStatus('map-status', '⏳ Rendering high-resolution map PNG...');
+      updateStatus('map-status', '⏳ Rendering high-resolution portrait PNG...');
       try {
         const canvas = await html2canvas(frame, { useCORS: true, scale: 2 });
         const link = document.createElement('a');
@@ -1050,7 +1227,7 @@
         link.download = `LittleValley_${metricKey}_${timestamp}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
-        updateStatus('map-status', '✅ Map image exported!');
+        updateStatus('map-status', '✅ Portrait map image exported!');
       } catch (err) {
         updateStatus('map-status', `❌ PNG export error (try switching basemap if tiles blocked CORS): ${err.message}`);
       }
