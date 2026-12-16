@@ -1225,4 +1225,654 @@
 
         const spKey = `${pid}||${sp}`;
         if (!speciesMap[spKey]) {
-          speciesMap[spKey] = { Stand_ID: standId, Plot_ID:
+          speciesMap[spKey] = { Stand_ID: standId, Plot_ID: pid, Species: sp, Live_TPA: 0, Live_BA_SqFt: 0, Live_Additive_SDI: 0 };
+        }
+        speciesMap[spKey].Live_TPA += overstoryTpaFactor;
+        speciesMap[spKey].Live_BA_SqFt += treeBa;
+        speciesMap[spKey].Live_Additive_SDI += treeAddSdi;
+
+        const scLabel = getSizeClassLabel(dbh, cfg.minDbh, cfg.dbhBin);
+        const scSortVal = dbh < 6.0 ? cfg.minDbh : Math.floor(dbh / cfg.dbhBin) * cfg.dbhBin;
+        const scKey = `${pid}||${scLabel}`;
+        if (!sizeClassMap[scKey]) {
+          sizeClassMap[scKey] = { Stand_ID: standId, Plot_ID: pid, Size_Class: scLabel, _sort: scSortVal, Live_TPA: 0, Live_BA_SqFt: 0, Live_Additive_SDI: 0 };
+        }
+        sizeClassMap[scKey].Live_TPA += overstoryTpaFactor;
+        sizeClassMap[scKey].Live_BA_SqFt += treeBa;
+        sizeClassMap[scKey].Live_Additive_SDI += treeAddSdi;
+      }
+
+      function finalizeSummaryRow(row) {
+        const tpa = row.Live_TPA;
+        const ba = row.Live_BA_SqFt;
+        const qmd = tpa > 0 ? Math.sqrt((ba / tpa) / BA_CONST) : 0;
+        const reinekeSdi = tpa > 0 ? tpa * Math.pow(qmd / 10, 1.605) : 0;
+
+        const out = { ...row };
+        out.Live_TPA = round(tpa, 1);
+        out.Live_BA_SqFt = round(ba, 2);
+        out.Live_QMD_In = round(qmd, 2);
+        out.Reineke_SDI = round(reinekeSdi, 1);
+        out.Additive_SDI = round(row.Live_Additive_SDI, 1);
+        delete out.Live_Additive_SDI;
+
+        if ('Dead_TPA' in out) {
+          out.Dead_TPA = round(out.Dead_TPA, 1);
+          out.Dead_BA_SqFt = round(out.Dead_BA_SqFt, 2);
+        }
+        delete out._sort;
+        return out;
+      }
+
+      const summaryOverall = Object.values(overallMap).map(finalizeSummaryRow);
+      const summaryBySpecies = Object.values(speciesMap)
+        .sort((a, b) => a.Plot_ID.localeCompare(b.Plot_ID, undefined, { numeric: true }) || a.Species.localeCompare(b.Species))
+        .map(finalizeSummaryRow);
+      const summaryBySizeClass = Object.values(sizeClassMap)
+        .sort((a, b) => a.Plot_ID.localeCompare(b.Plot_ID, undefined, { numeric: true }) || a._sort - b._sort)
+        .map(finalizeSummaryRow);
+
+      const cleanFuelSummaries = fuelSummaryRows.map(({ _bins, ...rest }) => ({
+        Stand_ID: plotStandAssignments[rest.Plot_ID] || DEFAULT_STAND_NAME,
+        ...rest
+      }));
+
+      const mergedMapData = summaryOverall.map(st => {
+        const fl = fuelLookupByPlot[st.Plot_ID] || {};
+        return {
+          ...st,
+          Fuel_1hr_TPAc: fl.Fuel_1hr_TPAc ?? 0,
+          Fuel_10hr_TPAc: fl.Fuel_10hr_TPAc ?? 0,
+          Fuel_100hr_TPAc: fl.Fuel_100hr_TPAc ?? 0,
+          Fine_Fuel_TPAc: fl.Fine_Fuel_TPAc ?? 0,
+          CWD_Sound_TPAc: fl.CWD_Sound_TPAc ?? 0,
+          CWD_Rotten_TPAc: fl.CWD_Rotten_TPAc ?? 0,
+          CWD_Total_TPAc: fl.CWD_Total_TPAc ?? 0,
+          Litter_Duff_TPAc: fl.Litter_Duff_TPAc ?? 0,
+          Total_Surface_TPAc: fl.Total_Surface_TPAc ?? 0
+        };
+      });
+
+      generatedFvsData = { fvsStandInit, fvsPlotInit, fvsTreeInit };
+      generatedSummaries = {
+        overall: summaryOverall,
+        species: summaryBySpecies,
+        size: summaryBySizeClass,
+        fuels: cleanFuelSummaries,
+        mergedGis: mergedMapData
+      };
+      mapPlotRecords = mergedMapData;
+
+      return { dbhCorrections };
+    }
+
+    function downloadFvsExcel() {
+      if (!generatedFvsData) return;
+      const outWb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedFvsData.fvsStandInit, { header: FVS_STANDINIT_COLS }), 'FVS_StandInit');
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedFvsData.fvsPlotInit, { header: FVS_PLOTINIT_COLS }), 'FVS_PlotInit');
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedFvsData.fvsTreeInit, { header: FVS_TREEINIT_COLS }), 'FVS_TreeInit');
+      const timestamp = new Date().toISOString().split('T')[0];
+      XLSX.writeFile(outWb, `Whittell_FVS_Input_${timestamp}.xlsx`);
+    }
+
+    function downloadSummaryExcel() {
+      if (!generatedSummaries) return;
+      const outWb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedSummaries.mergedGis), 'GIS_Plot_Master');
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedSummaries.overall), 'Overall_Stand');
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedSummaries.species), 'By_Species');
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedSummaries.size), 'By_Size_Class');
+      XLSX.utils.book_append_sheet(outWb, XLSX.utils.json_to_sheet(generatedSummaries.fuels), 'Browns_Fuels');
+      const timestamp = new Date().toISOString().split('T')[0];
+      XLSX.writeFile(outWb, `Whittell_Stand_Summaries_${timestamp}.xlsx`);
+    }
+
+    function sendToMapMachine() {
+      closeModal('modal-openforis');
+      openMapModal();
+    }
+
+    // -----------------------------------------------------------------------
+    // STAND LASSO ASSIGNER LOGIC
+    // -----------------------------------------------------------------------
+    function openLassoModal() {
+      if (mapPlotRecords.length === 0) {
+        updateStatus('status-openforis', '⚠️ Process an OpenForis .zip archive first before assigning stands.');
+        return;
+      }
+      openModal('modal-lasso');
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          initLassoMap();
+          renderLassoPlotsAndBreakdown();
+        }, 120);
+      });
+    }
+
+    function getStandColorMap() {
+      const uniqueStands = [...new Set(Object.values(plotStandAssignments))];
+      const map = {};
+      uniqueStands.forEach((st, idx) => {
+        map[st] = STAND_COLORS[idx % STAND_COLORS.length];
+      });
+      return map;
+    }
+
+    function initLassoMap() {
+      if (!lassoMap) {
+        lassoMap = L.map('lasso-map', { preferCanvas: true }).setView([39.261, -119.875], 14);
+
+        const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap, SRTM | OpenTopoMap',
+          crossOrigin: true
+        });
+        const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles © Esri',
+          crossOrigin: true
+        });
+
+        openTopo.addTo(lassoMap);
+        L.control.layers({
+          'Topographic Contours': openTopo,
+          'Satellite Imagery': esriSat
+        }, null, { position: 'topleft' }).addTo(lassoMap);
+
+        lassoLayerGroup = L.layerGroup().addTo(lassoMap);
+
+        // Freehand mouse/touch lasso handlers
+        const mapContainer = lassoMap.getContainer();
+
+        mapContainer.addEventListener('mousedown', (e) => {
+          if (!lassoDrawActive || e.button !== 0) return;
+          isDrawingLasso = true;
+          lassoLatLngs = [];
+          if (lassoPolygonLayer) {
+            lassoMap.removeLayer(lassoPolygonLayer);
+            lassoPolygonLayer = null;
+          }
+          const rect = mapContainer.getBoundingClientRect();
+          const pt = L.point(e.clientX - rect.left, e.clientY - rect.top);
+          lassoLatLngs.push(lassoMap.containerPointToLatLng(pt));
+          lassoPolygonLayer = L.polygon(lassoLatLngs, {
+            color: '#d97706',
+            weight: 2,
+            fillColor: '#f59e0b',
+            fillOpacity: 0.22,
+            dashArray: '5, 5'
+          }).addTo(lassoMap);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!isDrawingLasso || !lassoDrawActive) return;
+          const rect = mapContainer.getBoundingClientRect();
+          const pt = L.point(e.clientX - rect.left, e.clientY - rect.top);
+          lassoLatLngs.push(lassoMap.containerPointToLatLng(pt));
+          if (lassoPolygonLayer) lassoPolygonLayer.setLatLngs(lassoLatLngs);
+        });
+
+        window.addEventListener('mouseup', () => {
+          if (!isDrawingLasso) return;
+          isDrawingLasso = false;
+          if (lassoLatLngs.length >= 3) {
+            selectPlotsInsidePolygon(lassoLatLngs);
+          }
+          setLassoDrawMode(false);
+        });
+      }
+
+      lassoMap.invalidateSize();
+    }
+
+    function toggleLassoDrawMode() {
+      setLassoDrawMode(!lassoDrawActive);
+    }
+
+    function setLassoDrawMode(active) {
+      lassoDrawActive = active;
+      const btn = document.getElementById('lasso-draw-btn');
+      const mapEl = document.getElementById('lasso-map');
+      const banner = document.getElementById('lasso-banner');
+
+      if (active) {
+        btn.classList.add('active-lasso');
+        btn.textContent = '⏹️ Drawing Lasso...';
+        mapEl.classList.add('drawing-cursor');
+        lassoMap.dragging.disable();
+        banner.innerHTML = '<strong>Lasso Active:</strong> Click and drag a loop around the plots you want to group into a stand.';
+      } else {
+        btn.classList.remove('active-lasso');
+        btn.textContent = '✏️ Draw Freehand Lasso';
+        mapEl.classList.remove('drawing-cursor');
+        if (lassoMap) lassoMap.dragging.enable();
+        banner.innerHTML = 'Click <strong>"✏️ Draw Freehand Lasso"</strong> to circle plots, or click individual plots to toggle selection.';
+      }
+    }
+
+    // Ray-casting point-in-polygon check
+    function isPointInPolygon(lat, lon, polyLatLngs) {
+      let inside = false;
+      for (let i = 0, j = polyLatLngs.length - 1; i < polyLatLngs.length; j = i++) {
+        const xi = polyLatLngs[i].lat, yi = polyLatLngs[i].lng;
+        const xj = polyLatLngs[j].lat, yj = polyLatLngs[j].lng;
+        const intersect = ((yi > lon) !== (yj > lon)) &&
+          (lat < ((xj - xi) * (lon - yi)) / ((yj - yi) || 1e-12) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function selectPlotsInsidePolygon(polyLatLngs) {
+      const validPlots = getValidLittleValleyPlots();
+      for (const p of validPlots) {
+        const lat = parseFloat(p.Latitude);
+        const lon = parseFloat(p.Longitude);
+        if (isPointInPolygon(lat, lon, polyLatLngs)) {
+          selectedPlotIdsForStand.add(String(p.Plot_ID));
+        }
+      }
+      renderLassoPlotsAndBreakdown(false);
+    }
+
+    function clearLassoSelection() {
+      selectedPlotIdsForStand.clear();
+      if (lassoPolygonLayer && lassoMap) {
+        lassoMap.removeLayer(lassoPolygonLayer);
+        lassoPolygonLayer = null;
+      }
+      renderLassoPlotsAndBreakdown(false);
+    }
+
+    function applyStandToSelected() {
+      if (selectedPlotIdsForStand.size === 0) {
+        updateStatus('lasso-status', '⚠️ Select at least one plot using the lasso or by clicking plots on the map.');
+        return;
+      }
+      const rawName = document.getElementById('lasso-stand-name').value.trim();
+      if (!rawName) {
+        updateStatus('lasso-status', '⚠️ Enter a stand name (e.g., North_Ridge) before assigning.');
+        return;
+      }
+
+      // Clean spaces to underscores for clean FVS STAND_ID compatibility
+      const cleanStandId = rawName.replace(/\s+/g, '_');
+
+      for (const pid of selectedPlotIdsForStand) {
+        plotStandAssignments[pid] = cleanStandId;
+      }
+
+      const countAssigned = selectedPlotIdsForStand.size;
+      selectedPlotIdsForStand.clear();
+      if (lassoPolygonLayer && lassoMap) {
+        lassoMap.removeLayer(lassoPolygonLayer);
+        lassoPolygonLayer = null;
+      }
+
+      rebuildAllOutputs();
+      renderLassoPlotsAndBreakdown(false);
+      updateStatus(
+        'lasso-status',
+        `✅ Assigned ${countAssigned} plot(s) to Stand "${cleanStandId}" and recalculated FVS_StandInit averages (Aspect, Slope, Elevation, Fuels).`
+      );
+    }
+
+    function resetAllStandsToDefault() {
+      for (const pid of Object.keys(plotStandAssignments)) {
+        plotStandAssignments[pid] = DEFAULT_STAND_NAME;
+      }
+      selectedPlotIdsForStand.clear();
+      if (lassoPolygonLayer && lassoMap) {
+        lassoMap.removeLayer(lassoPolygonLayer);
+        lassoPolygonLayer = null;
+      }
+      rebuildAllOutputs();
+      renderLassoPlotsAndBreakdown(false);
+      updateStatus('lasso-status', `↺ Reset all plots back to "${DEFAULT_STAND_NAME}".`);
+    }
+
+    function getValidLittleValleyPlots() {
+      const allGeoPlots = mapPlotRecords.filter(r => {
+        const lat = parseFloat(r.Latitude);
+        const lon = parseFloat(r.Longitude);
+        return Number.isFinite(lat) && Number.isFinite(lon) && lat !== 0 && lon !== 0;
+      });
+      const inBounds = allGeoPlots.filter(r => {
+        const lat = parseFloat(r.Latitude);
+        const lon = parseFloat(r.Longitude);
+        return lat >= 38.5 && lat <= 40.0 && lon >= -120.5 && lon <= -119.0;
+      });
+      return inBounds.length > 0 ? inBounds : allGeoPlots;
+    }
+
+    function renderLassoPlotsAndBreakdown(fitBounds = true) {
+      if (!lassoMap || !lassoLayerGroup) return;
+
+      lassoLayerGroup.clearLayers();
+      const standColors = getStandColorMap();
+      const validPlots = getValidLittleValleyPlots();
+      const coords = [];
+
+      for (const p of validPlots) {
+        const pid = String(p.Plot_ID);
+        const lat = parseFloat(p.Latitude);
+        const lon = parseFloat(p.Longitude);
+        const standId = plotStandAssignments[pid] || DEFAULT_STAND_NAME;
+        const isSelected = selectedPlotIdsForStand.has(pid);
+
+        const marker = L.circleMarker([lat, lon], {
+          radius: isSelected ? 10 : 7.5,
+          fillColor: isSelected ? '#f59e0b' : (standColors[standId] || '#2e6f40'),
+          color: isSelected ? '#ffffff' : '#1c1e1d',
+          weight: isSelected ? 2.5 : 1.25,
+          opacity: 1,
+          fillOpacity: 0.92
+        });
+
+        marker.on('click', () => {
+          if (lassoDrawActive) return;
+          if (selectedPlotIdsForStand.has(pid)) {
+            selectedPlotIdsForStand.delete(pid);
+          } else {
+            selectedPlotIdsForStand.add(pid);
+          }
+          renderLassoPlotsAndBreakdown(false);
+        });
+
+        marker.bindTooltip(`Plot ${pid} · Stand: ${standId}`, { direction: 'top', offset: [0, -6] });
+        marker.addTo(lassoLayerGroup);
+        coords.push([lat, lon]);
+      }
+
+      if (fitBounds && coords.length > 0) {
+        lassoMap.fitBounds(L.latLngBounds(coords), { padding: [32, 32], maxZoom: 16 });
+      }
+
+      document.getElementById('lasso-selected-count').textContent = selectedPlotIdsForStand.size;
+
+      // Render stand breakdown list with calculated stand averages
+      const breakdownEl = document.getElementById('lasso-stand-breakdown');
+      if (generatedFvsData && generatedFvsData.fvsStandInit.length > 0) {
+        const standCounts = {};
+        for (const st of Object.values(plotStandAssignments)) {
+          standCounts[st] = (standCounts[st] || 0) + 1;
+        }
+
+        breakdownEl.innerHTML = generatedFvsData.fvsStandInit.map(st => {
+          const color = standColors[st.STAND_ID] || '#2e6f40';
+          const n = standCounts[st.STAND_ID] || 0;
+          return `
+            <div style="margin-bottom:0.45rem; padding-bottom:0.35rem; border-bottom:1px solid rgba(128,128,128,0.2);">
+              <span class="stand-chip" style="background:${color};"></span><strong>${st.STAND_ID}</strong> (${n} plots)<br>
+              <span style="color:var(--pico-muted-color);">
+                Elev: ${st.ELEVFT !== '' ? st.ELEVFT + ' ft' : 'N/A'} · Slope: ${st.SLOPE}% · Aspect: ${st.ASPECT !== '' ? st.ASPECT + '°' : 'N/A'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // TOOL 2: PORTRAIT LITTLE VALLEY COVERAGE MAP MACHINE
+    // -----------------------------------------------------------------------
+    const COLOR_PALETTES = {
+      basin: ['#f3e79b', '#a8d582', '#4ea868', '#1d7849', '#0b4228'],
+      viridis: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'],
+      fire: ['#ffffb2', '#fecc5c', '#fd8d3c', '#f03b20', '#bd0026']
+    };
+
+    function formatDegMin(lat, lon) {
+      const ns = lat >= 0 ? 'N' : 'S';
+      const ew = lon >= 0 ? 'E' : 'W';
+      const absLat = Math.abs(lat);
+      const absLon = Math.abs(lon);
+      const latDeg = Math.floor(absLat);
+      const latMin = ((absLat - latDeg) * 60).toFixed(1);
+      const lonDeg = Math.floor(absLon);
+      const lonMin = ((absLon - lonDeg) * 60).toFixed(1);
+      return `${ns} ${latDeg}°${latMin}' · ${ew} ${lonDeg}°${lonMin}'`;
+    }
+
+    function openMapModal() {
+      openModal('modal-map');
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          initLeafletMap();
+          if (mapPlotRecords.length > 0) {
+            updateMapLayer();
+          } else {
+            updateStatus('map-status', 'ℹ️ Run Tool 1 first or upload a Stand Summary (.xlsx / .csv) file with Latitude & Longitude columns.');
+          }
+        }, 120);
+      });
+    }
+
+    function initLeafletMap() {
+      if (!leafletMap) {
+        leafletMap = L.map('little-valley-map', { preferCanvas: true }).setView([39.261, -119.875], 14);
+
+        const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap, SRTM | OpenTopoMap',
+          crossOrigin: true
+        });
+
+        const esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles © Esri',
+          crossOrigin: true
+        });
+
+        const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles © Esri — Maxar, Earthstar Geographics',
+          crossOrigin: true
+        });
+
+        openTopo.addTo(leafletMap);
+
+        L.control.layers({
+          'Topographic Contours': openTopo,
+          'ESRI Terrain Topo': esriTopo,
+          'Satellite Imagery': esriSat
+        }, null, { position: 'topleft' }).addTo(leafletMap);
+
+        L.control.scale({ imperial: true, metric: false, position: 'bottomleft' }).addTo(leafletMap);
+
+        const ResetControl = L.Control.extend({
+          options: { position: 'topleft' },
+          onAdd: function() {
+            const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-reset-control');
+            const btn = L.DomUtil.create('a', 'leaflet-reset-btn', container);
+            btn.innerHTML = '⌂';
+            btn.title = 'Zoom to Little Valley Plots';
+            btn.href = '#';
+            btn.onclick = (e) => {
+              e.preventDefault();
+              if (lastValidBounds) leafletMap.fitBounds(lastValidBounds, { padding: [32, 32] });
+            };
+            return container;
+          }
+        });
+        leafletMap.addControl(new ResetControl());
+
+        leafletMap.on('mousemove', (e) => {
+          document.getElementById('map-coord-pill').textContent = formatDegMin(e.latlng.lat, e.latlng.lng);
+        });
+
+        plotLayerGroup = L.layerGroup().addTo(leafletMap);
+      }
+
+      leafletMap.invalidateSize();
+    }
+
+    async function loadSummaryFileForMap(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf);
+        const sheetName = wb.SheetNames.includes('GIS_Plot_Master') ? 'GIS_Plot_Master' : wb.SheetNames[0];
+        mapPlotRecords = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+        updateMapLayer();
+      } catch (err) {
+        updateStatus('map-status', `❌ Error loading summary spreadsheet: ${err.message}`);
+      }
+    }
+
+    function getColorForRatio(ratio, paletteKey) {
+      const colors = COLOR_PALETTES[paletteKey] || COLOR_PALETTES.basin;
+      const idx = Math.min(colors.length - 1, Math.max(0, Math.floor(ratio * colors.length)));
+      return colors[idx];
+    }
+
+    function updateMapLayer() {
+      if (!leafletMap || mapPlotRecords.length === 0) return;
+
+      leafletMap.invalidateSize();
+
+      const metricSelect = document.getElementById('map-metric');
+      const metricKey = metricSelect.value;
+      const metricLabel = metricSelect.options[metricSelect.selectedIndex].text;
+      const paletteKey = document.getElementById('map-palette').value;
+      const sizingMode = document.getElementById('map-sizing').value;
+
+      document.getElementById('map-overlay-heading').textContent = `Little Valley — ${metricLabel}`;
+
+      plotLayerGroup.clearLayers();
+
+      const allGeoPlots = mapPlotRecords.filter(r => {
+        const lat = parseFloat(r.Latitude);
+        const lon = parseFloat(r.Longitude);
+        return Number.isFinite(lat) && Number.isFinite(lon) && lat !== 0 && lon !== 0;
+      });
+
+      const inBoundsPlots = allGeoPlots.filter(r => {
+        const lat = parseFloat(r.Latitude);
+        const lon = parseFloat(r.Longitude);
+        return lat >= 38.5 && lat <= 40.0 && lon >= -120.5 && lon <= -119.0;
+      });
+
+      const outlierCount = allGeoPlots.length - inBoundsPlots.length;
+      const validPlots = inBoundsPlots.length > 0 ? inBoundsPlots : allGeoPlots;
+
+      if (validPlots.length === 0) {
+        updateStatus('map-status', '⚠️ None of the loaded plots contain valid Latitude/Longitude coordinates.');
+        return;
+      }
+
+      const values = validPlots.map(r => num(r[metricKey], 0));
+      const minVal = Math.min(...values);
+      const maxVal = Math.max(...values);
+      const span = maxVal > minVal ? (maxVal - minVal) : 1;
+
+      const coords = [];
+
+      for (const p of validPlots) {
+        const lat = parseFloat(p.Latitude);
+        const lon = parseFloat(p.Longitude);
+        const val = num(p[metricKey], 0);
+        const ratio = (val - minVal) / span;
+        const fillColor = getColorForRatio(ratio, paletteKey);
+        const radius = sizingMode === 'proportional' ? (5 + ratio * 11) : 7.5;
+
+        const marker = L.circleMarker([lat, lon], {
+          radius: radius,
+          fillColor: fillColor,
+          color: '#1c1e1d',
+          weight: 1.25,
+          opacity: 0.95,
+          fillOpacity: 0.9
+        });
+
+        marker.on('click', () => {
+          document.getElementById('plot-inspector').innerHTML = `
+            <h5>Plot ${p.Plot_ID} (${p.Stand_ID || DEFAULT_STAND_NAME}) · Elev ${p.Elev_Ft || 'N/A'} ft</h5>
+            <b>Aspect / Slope:</b> ${p.Aspect || '—'} / ${p.Slope_Pct ?? 0}% · <b>Canopy:</b> ${p.Canopy_Pct !== '' ? p.Canopy_Pct + '%' : 'N/A'}<br>
+            <b>Live BA:</b> ${p.Live_BA_SqFt ?? 0} ft²/ac · <b>TPA:</b> ${p.Live_TPA ?? 0}<br>
+            <b>QMD:</b> ${p.Live_QMD_In ?? 0}" · <b>Add. SDI:</b> ${p.Additive_SDI ?? 0}<br>
+            <b>Dead BA:</b> ${p.Dead_BA_SqFt ?? 0} ft²/ac (${p.Dead_TPA ?? 0} TPA)<br>
+            <b>Surface Fuel:</b> ${p.Total_Surface_TPAc ?? 0} t/ac (CWD: ${p.CWD_Total_TPAc ?? 0})
+          `;
+        });
+
+        marker.bindTooltip(`Plot ${p.Plot_ID} (${p.Stand_ID || DEFAULT_STAND_NAME}): ${val}`, { direction: 'top', offset: [0, -6] });
+        marker.addTo(plotLayerGroup);
+        coords.push([lat, lon]);
+      }
+
+      if (coords.length > 0) {
+        lastValidBounds = L.latLngBounds(coords);
+        leafletMap.fitBounds(lastValidBounds, { padding: [32, 32], maxZoom: 16 });
+      }
+
+      const colors = COLOR_PALETTES[paletteKey];
+      let legendHtml = `<strong>${metricLabel}</strong><br>`;
+      for (let i = 0; i < colors.length; i++) {
+        const low = round(minVal + (span * i) / colors.length, 1);
+        const high = round(minVal + (span * (i + 1)) / colors.length, 1);
+        legendHtml += `<div><span class="legend-swatch" style="background:${colors[i]};"></span>${low} – ${high}</div>`;
+      }
+      document.getElementById('map-legend').innerHTML = legendHtml;
+
+      let statusMsg = `✅ Mapped ${validPlots.length} Little Valley plots (auto-zoomed to extent).`;
+      if (outlierCount > 0) {
+        statusMsg += `\n⚠️ Excluded ${outlierCount} plot(s) with out-of-range GPS coordinates.`;
+      }
+      updateStatus('map-status', statusMsg);
+    }
+
+    function exportGeoJSON() {
+      const validPlots = mapPlotRecords.filter(r => {
+        const lat = parseFloat(r.Latitude);
+        const lon = parseFloat(r.Longitude);
+        return Number.isFinite(lat) && Number.isFinite(lon) && lat !== 0 && lon !== 0;
+      });
+      if (validPlots.length === 0) return;
+
+      const geojson = {
+        type: 'FeatureCollection',
+        crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:OGC:1.3:CRS84' } },
+        features: validPlots.map(p => ({
+          type: 'Feature',
+          geometry: {
+            type: 'Point',
+            coordinates: [parseFloat(p.Longitude), parseFloat(p.Latitude)]
+          },
+          properties: { ...p }
+        }))
+      };
+
+      const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const timestamp = new Date().toISOString().split('T')[0];
+      a.href = url;
+      a.download = `LittleValley_Plots_${timestamp}.geojson`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function exportMapPng() {
+      const frame = document.getElementById('map-capture-frame');
+      updateStatus('map-status', '⏳ Rendering clean portrait map PNG...');
+
+      frame.classList.add('exporting-clean');
+
+      try {
+        await new Promise(r => setTimeout(r, 80));
+        const canvas = await html2canvas(frame, { useCORS: true, scale: 2 });
+        const link = document.createElement('a');
+        const metricKey = document.getElementById('map-metric').value;
+        const timestamp = new Date().toISOString().split('T')[0];
+        link.download = `LittleValley_${metricKey}_${timestamp}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        updateStatus('map-status', '✅ Clean portrait map image exported!');
+      } catch (err) {
+        updateStatus('map-status', `❌ PNG export error (try switching basemap if tiles blocked CORS): ${err.message}`);
+      } finally {
+        frame.classList.remove('exporting-clean');
+      }
+    }
+  </script>
+
+</body>
+</html>
