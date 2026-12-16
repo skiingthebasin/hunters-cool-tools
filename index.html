@@ -32,7 +32,7 @@
       background-color: #141d17;
       background-image:
         linear-gradient(165deg, rgba(14, 24, 18, 0.72) 0%, rgba(18, 28, 22, 0.58) 50%, rgba(10, 17, 13, 0.82) 100%),
-        url('https://github.com/skiingthebasin/hunters-cool-tools/data/IMG_5653.webp');
+        url('hunters-cool-tools/data/IMG_5653.webp');
       background-size: cover;
       background-position: center center;
       background-attachment: fixed;
@@ -86,8 +86,8 @@
 
     .tool-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 1.75rem;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.65rem;
       margin-top: 2rem;
     }
 
@@ -136,7 +136,7 @@
     }
 
     dialog article {
-      min-width: min(1080px, 96vw);
+      min-width: min(1100px, 96vw);
       max-height: 95vh;
     }
 
@@ -325,7 +325,6 @@
       font-size: 0.9rem;
     }
 
-    /* Portrait Cartographic Frame (3:4 Aspect Ratio) */
     .portrait-stage {
       display: flex;
       justify-content: center;
@@ -450,7 +449,6 @@
       background: #f4f4f4;
     }
 
-    /* Clean Cartographic Mode during PNG Capture */
     #map-capture-frame.exporting-clean .leaflet-control-zoom,
     #map-capture-frame.exporting-clean .leaflet-control-layers,
     #map-capture-frame.exporting-clean .leaflet-reset-control,
@@ -466,6 +464,142 @@
       margin-bottom: 14px !important;
       margin-left: 12px !important;
     }
+
+    /* =====================================================================
+       TOOL 3: A LA CARTE MODEL BUILDER
+       ===================================================================== */
+    .model-workspace {
+      display: grid;
+      grid-template-columns: 375px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .model-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+    .model-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      font-size: 0.85rem;
+    }
+    .model-box {
+      border: 1px solid var(--pico-muted-border-color);
+      border-radius: 6px;
+      padding: 0.65rem 0.75rem;
+      background: rgba(128, 128, 128, 0.04);
+    }
+    .model-box label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.3rem;
+    }
+    .model-box select, .model-box input[type="file"] {
+      margin-bottom: 0.25rem;
+      padding: 0.38rem 0.55rem;
+      font-size: 0.84rem;
+    }
+    .pill-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.38rem;
+      margin-top: 0.25rem;
+    }
+    .var-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.26rem 0.58rem;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--pico-muted-border-color);
+      background: var(--pico-card-background-color);
+      color: var(--pico-color);
+      margin: 0;
+      transition: all 0.14s ease;
+    }
+    .var-pill:hover {
+      border-color: #4ea868;
+    }
+    .var-pill.active-fixed {
+      background: #2e6f40;
+      border-color: #2e6f40;
+      color: #ffffff;
+    }
+    .var-pill.active-random {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    .var-pill:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .formula-preview-banner {
+      background: #141d17;
+      color: #a7f3bd;
+      border: 1px solid #2e6f40;
+      border-left: 4px solid #4ea868;
+      border-radius: 6px;
+      padding: 0.65rem 0.9rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      margin-bottom: 0.85rem;
+      word-break: break-word;
+    }
+    .formula-preview-banner small {
+      display: block;
+      color: #93a89a;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.2rem;
+    }
+    .model-output-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .plot-canvas-wrap {
+      background: #ffffff;
+      border: 1px solid var(--pico-muted-border-color);
+      border-radius: 6px;
+      padding: 0.6rem;
+    }
+    #model-prediction-canvas {
+      width: 100%;
+      height: 310px;
+      display: block;
+    }
+    .fit-metrics-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      font-family: monospace;
+      font-size: 0.79rem;
+      background: var(--pico-code-background-color);
+      padding: 0.55rem 0.75rem;
+      border-radius: 5px;
+    }
+    .coef-table-wrap {
+      max-height: 210px;
+      overflow-y: auto;
+      border: 1px solid var(--pico-muted-border-color);
+      border-radius: 5px;
+    }
+    .coef-table-wrap table {
+      margin-bottom: 0;
+      font-size: 0.8rem;
+    }
+    .coef-table-wrap th, .coef-table-wrap td {
+      padding: 0.35rem 0.55rem;
+    }
   </style>
 </head>
 <body>
@@ -474,7 +608,7 @@
     <header class="hero-banner">
       <span class="hero-badge">Carson Range · Eastern Sierra Nevada</span>
       <h1>🌲 Whittell Research Forest — Data & GIS Hub</h1>
-      <p>Little Valley Research Station data curation, FVS database preparation, and spatial visualization tools. <em>Processed locally in your browser.</em></p>
+      <p>Little Valley Research Station data curation, FVS database preparation, spatial mapping, and statistical modeling. <em>Processed locally in your browser.</em></p>
     </header>
 
     <!-- DASHBOARD GRID -->
@@ -496,6 +630,15 @@
           <p>Portrait cartographic viewer for Little Valley plot metrics (BA, TPA, SDI, QMD, Canopy Cover, Surface Fuels). Auto-zooms to the station layout and exports ArcGIS <code>.geojson</code> layers or clean portrait <code>.png</code> maps.</p>
         </div>
         <button class="secondary" onclick="openMapModal()">Launch Map Machine</button>
+      </article>
+
+      <!-- Tool 3 Card -->
+      <article>
+        <div>
+          <h3>3. A La Carte Model Builder</h3>
+          <p>Button-driven formula builder with live <code>Y ~ X + (1 | Group)</code> equation preview, link transformations (Identity, Log, Sqrt, Logit), random intercepts, coefficient table, and back-transformed partial-effect plots.</p>
+        </div>
+        <button class="contrast" onclick="openModelBuilderModal()">Launch Model Builder</button>
       </article>
 
     </section>
@@ -551,7 +694,8 @@
         <button class="contrast" onclick="openLassoModal()">🎯 Assign Stands (Shapefile / Map Lasso)</button>
         <button onclick="downloadFvsExcel()">📥 Download FVS Database (.xlsx)</button>
         <button class="secondary" onclick="downloadSummaryExcel()">📊 Download Stand & Fuel Summaries (.xlsx)</button>
-        <button class="outline" onclick="sendToMapMachine()">🗺️ Open Plots in Map Machine</button>
+        <button class="outline" onclick="sendToMapMachine()">🗺️ Map Machine</button>
+        <button class="outline" onclick="sendToModelBuilder()">📈 Model Builder</button>
       </div>
 
       <footer>
@@ -635,7 +779,6 @@
       </header>
 
       <div class="map-workspace">
-        <!-- Left Controls & Plot Inspector Sidebar -->
         <div class="map-sidebar">
           <div>
             <label for="map-file-input">1. Summary File (or load from Tool 1)</label>
@@ -684,7 +827,6 @@
           <div id="map-status" class="status-box" style="margin-top:0;"></div>
         </div>
 
-        <!-- Right Portrait Map Canvas -->
         <div class="portrait-stage">
           <div id="map-capture-frame">
             <div id="map-title-overlay">
@@ -703,6 +845,105 @@
         <button class="secondary" onclick="closeModal('modal-map')">Close</button>
         <button class="outline" onclick="exportGeoJSON()">🌐 Export ArcGIS GeoJSON</button>
         <button onclick="exportMapPng()">🖼️ Export Clean Map (.png)</button>
+      </footer>
+    </article>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- TOOL 3 MODAL: A La Carte Model Builder                                -->
+  <!-- ===================================================================== -->
+  <dialog id="modal-model">
+    <article>
+      <header>
+        <button aria-label="Close" rel="prev" onclick="closeModal('modal-model')"></button>
+        <h3>📈 Little Valley — A La Carte Statistical Model Builder</h3>
+      </header>
+
+      <!-- Live R/lme4-style Formula Readout -->
+      <div class="formula-preview-banner">
+        <small>Active Model Specification (Live Formula Preview)</small>
+        <div id="live-formula-text">Canopy_Pct ~ Total_Surface_TPAc + Live_BA_SqFt</div>
+      </div>
+
+      <div class="model-workspace">
+        <!-- Left Button-Driven Controls -->
+        <div class="model-controls">
+          <div class="model-box">
+            <label for="model-file-input">1. Dataset (Auto-loaded from Tool 1 or upload)</label>
+            <input type="file" id="map-model-file-input" accept=".xlsx, .xls, .csv" onchange="loadSummaryFileForModel(event)">
+            <small id="model-dataset-badge" style="color:var(--pico-muted-color); font-size:0.76rem;">Waiting for data...</small>
+          </div>
+
+          <div class="model-box">
+            <label for="model-response">2. Response Variable (Y)</label>
+            <select id="model-response" onchange="onModelConfigChanged()"></select>
+
+            <label for="model-link" style="margin-top:0.35rem;">Response Transformation / Link</label>
+            <select id="model-link" onchange="onModelConfigChanged()">
+              <option value="identity">Identity — Linear (Y)</option>
+              <option value="log">Log-Linear — log(Y + 0.1) → Back-transformed</option>
+              <option value="sqrt">Square-Root — sqrt(Y) → Back-transformed</option>
+              <option value="logit">Logit Proportion — logit(Y / 100) [0–100% metrics]</option>
+            </select>
+          </div>
+
+          <div class="model-box">
+            <label>3. Fixed Covariates (Click pills to add / remove)</label>
+            <div class="pill-bank" id="fixed-covariate-pills"></div>
+          </div>
+
+          <div class="model-box">
+            <label>4. Random Intercepts (Mixed-Effects Group)</label>
+            <div class="pill-bank" id="random-effect-pills"></div>
+          </div>
+
+          <div class="model-box">
+            <label for="model-focal-x">5. Prediction Plot X-Axis & Tuning</label>
+            <select id="model-focal-x" onchange="runStatisticalModel()"></select>
+            <div style="display:flex; gap:0.85rem; flex-wrap:wrap; margin-top:0.35rem; font-size:0.8rem;">
+              <label style="text-transform:none; font-weight:normal; cursor:pointer;">
+                <input type="checkbox" id="model-standardize" onchange="runStatisticalModel()"> Standardize X (Z-scores)
+              </label>
+              <label style="text-transform:none; font-weight:normal; cursor:pointer;">
+                <input type="checkbox" id="model-show-ci" checked onchange="runStatisticalModel()"> 95% CI Band
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Output: Back-Transformed Prediction Plot + Model Summary -->
+        <div class="model-output-panel">
+          <div class="plot-canvas-wrap">
+            <canvas id="model-prediction-canvas" width="680" height="310"></canvas>
+          </div>
+
+          <div class="fit-metrics-bar" id="model-fit-metrics">
+            Select a response variable and at least one covariate to fit the model.
+          </div>
+
+          <div class="coef-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Term</th>
+                  <th>Estimate</th>
+                  <th>Std. Error</th>
+                  <th>t-stat</th>
+                  <th>p-value</th>
+                </tr>
+              </thead>
+              <tbody id="model-coef-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="model-status" class="status-box" style="margin-top:0;"></div>
+        </div>
+      </div>
+
+      <footer>
+        <button class="secondary" onclick="closeModal('modal-model')">Close</button>
+        <button class="outline" onclick="exportModelPlotPng()">🖼️ Export Prediction Plot (.png)</button>
+        <button onclick="runStatisticalModel()">🔄 Re-Fit Model</button>
       </footer>
     </article>
   </dialog>
@@ -737,6 +978,32 @@
     let isDrawingLasso = false;
     let lassoLatLngs = [];
     let selectedPlotIdsForStand = new Set();
+
+    // Model Builder state
+    let selectedFixedCovariates = new Set(['Total_Surface_TPAc', 'Live_BA_SqFt']);
+    let selectedRandomEffects = new Set();
+
+    const MODEL_VARIABLES = [
+      { key: 'Canopy_Pct', label: 'Canopy Cover (%)', short: 'canopy_cover', isFactor: false },
+      { key: 'Live_BA_SqFt', label: 'Live Basal Area (ft²/ac)', short: 'live_ba', isFactor: false },
+      { key: 'Live_TPA', label: 'Live TPA', short: 'live_tpa', isFactor: false },
+      { key: 'Live_QMD_In', label: 'Live QMD (in)', short: 'live_qmd', isFactor: false },
+      { key: 'Additive_SDI', label: 'Additive SDI', short: 'additive_sdi', isFactor: false },
+      { key: 'Reineke_SDI', label: "Reineke's SDI", short: 'reineke_sdi', isFactor: false },
+      { key: 'Dead_BA_SqFt', label: 'Dead / Snag BA (ft²/ac)', short: 'dead_ba', isFactor: false },
+      { key: 'Total_Surface_TPAc', label: 'Total Surface Fuels (t/ac)', short: 'total_fuels', isFactor: false },
+      { key: 'Fine_Fuel_TPAc', label: 'Fine Woody Fuels 1–100hr (t/ac)', short: 'fine_fuels', isFactor: false },
+      { key: 'CWD_Total_TPAc', label: '1000-hr CWD Fuels (t/ac)', short: 'cwd_fuels', isFactor: false },
+      { key: 'Litter_Duff_TPAc', label: 'Litter + Duff (t/ac)', short: 'litter_duff', isFactor: false },
+      { key: 'Elev_Ft', label: 'Elevation (ft)', short: 'elevation', isFactor: false },
+      { key: 'Slope_Pct', label: 'Slope (%)', short: 'slope', isFactor: false },
+      { key: 'Stand_ID', label: 'Stand ID (Factor)', short: 'stand', isFactor: true }
+    ];
+
+    const RANDOM_GROUP_CANDIDATES = [
+      { key: 'Stand_ID', label: '1 | Stand_ID' },
+      { key: 'Plot_ID', label: '1 | Plot_ID' }
+    ];
 
     function openModal(id) { document.getElementById(id).showModal(); }
     function closeModal(id) { document.getElementById(id).close(); }
@@ -793,7 +1060,6 @@
       'co': 'CY', 'ww': 'WI'
     };
 
-    // Dead tree LIMB -> FVS Decay Code mapping
     const LIMB_TO_DECAYCD = {
       'A': 1,
       'C': 2,
@@ -900,7 +1166,6 @@
       return Number(Math.round(val + 'e' + decimals) + 'e-' + decimals);
     }
 
-    // Circular mean for compass azimuths (0-360 deg), ignoring flat (-1) or empty values
     function computeCircularMeanAspect(aspectValues) {
       const valid = aspectValues
         .map(v => parseFloat(v))
@@ -985,7 +1250,6 @@
 
         if (plots.length === 0) throw new Error('Could not find 01_plot.xlsx or it contains 0 rows.');
 
-        // Initialize stand assignments to "Little_Valley" for all plots
         plotStandAssignments = {};
         for (const p of plots) {
           const pid = normPlot(p.plot_number);
@@ -1137,7 +1401,6 @@
       }
     }
 
-    // Rebuilds FVS_PlotInit, FVS_StandInit (averaging plot aspect/slope/elev/fuels & counting NONSTK_PLOTS), FVS_TreeInit, & Summaries
     function rebuildAllOutputs() {
       if (!rawProcessedContext) return { dbhCorrections: [] };
 
@@ -1147,7 +1410,6 @@
         fuelLookupByPlot, fuelSummaryRows
       } = rawProcessedContext;
 
-      // 1. Build FVS_TreeInit first so we know which plots have tree/regen data
       const fvsTreeInit = [];
       const plotsWithTrees = new Set();
       let treeSeq = 1;
@@ -1223,7 +1485,6 @@
         });
       }
 
-      // 2. Build FVS_PlotInit
       const fvsPlotInit = [];
       for (const p of plots) {
         const pid = normPlot(p.plot_number);
@@ -1271,7 +1532,6 @@
         });
       }
 
-      // 3. Group plots by STAND_ID and build FVS_StandInit (averaging Aspect, Slope, Elevation, Lat/Lon, & Fuels across member plots + NONSTK_PLOTS)
       const plotsByStand = {};
       for (const plotRow of fvsPlotInit) {
         (plotsByStand[plotRow.STAND_ID] = plotsByStand[plotRow.STAND_ID] || []).push(plotRow);
@@ -1310,7 +1570,6 @@
           STATE: 'NV'
         };
 
-        // Calculate stand-level fuels as the average of fuels from plots in that stand
         for (const fk of fuelKeys) {
           standRow[fk] = computeNumericMean(memberPlots.map(m => m[fk]), 3) || 0;
         }
@@ -1318,7 +1577,6 @@
         fvsStandInit.push(standRow);
       }
 
-      // 4. Stand & Plot Summaries (status !== 'L' for dead trees)
       const overallMap = {};
       const speciesMap = {};
       const sizeClassMap = {};
@@ -1478,6 +1736,11 @@
       openMapModal();
     }
 
+    function sendToModelBuilder() {
+      closeModal('modal-openforis');
+      openModelBuilderModal();
+    }
+
     // -----------------------------------------------------------------------
     // STAND ASSIGNER LOGIC (SHAPEFILE POLYGONS + FREEHAND LASSO)
     // -----------------------------------------------------------------------
@@ -1526,7 +1789,6 @@
         standShpLayerGroup = L.layerGroup().addTo(lassoMap);
         lassoLayerGroup = L.layerGroup().addTo(lassoMap);
 
-        // Freehand mouse lasso handlers
         const mapContainer = lassoMap.getContainer();
 
         mapContainer.addEventListener('mousedown', (e) => {
@@ -1570,7 +1832,6 @@
       lassoMap.invalidateSize();
     }
 
-    // --- Option A: Shapefile Upload & Spatial Join ---
     async function handleShapefileUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -1588,7 +1849,6 @@
 
         uploadedStandGeoJson = geojson;
 
-        // Populate attribute dropdown with fields from first feature
         const sampleProps = geojson.features[0].properties || {};
         const keys = Object.keys(sampleProps);
         const fieldSelect = document.getElementById('shp-stand-field');
@@ -1623,7 +1883,7 @@
       const field = document.getElementById('shp-stand-field').value;
 
       const geoLayer = L.geoJSON(uploadedStandGeoJson, {
-        style: (feature) => ({
+        style: () => ({
           color: '#1d4ed8',
           weight: 2,
           fillColor: '#3b82f6',
@@ -1646,7 +1906,6 @@
       } catch (_) {}
     }
 
-    // Ray-casting for [lon, lat] GeoJSON ring
     function pointInGeoJsonRing(lon, lat, ring) {
       let inside = false;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -1661,7 +1920,6 @@
 
     function pointInGeoJsonPolygon(lon, lat, polygonCoords) {
       if (!polygonCoords || polygonCoords.length === 0) return false;
-      // Must be inside outer ring [0] and outside any inner hole rings [1..]
       if (!pointInGeoJsonRing(lon, lat, polygonCoords[0])) return false;
       for (let h = 1; h < polygonCoords.length; h++) {
         if (pointInGeoJsonRing(lon, lat, polygonCoords[h])) return false;
@@ -1711,7 +1969,6 @@
       );
     }
 
-    // --- Option B: Freehand Lasso ---
     function toggleLassoDrawMode() {
       setLassoDrawMode(!lassoDrawActive);
     }
@@ -1875,7 +2132,6 @@
 
       document.getElementById('lasso-selected-count').textContent = selectedPlotIdsForStand.size;
 
-      // Render stand breakdown list with calculated stand averages & non-stocked plot counts
       const breakdownEl = document.getElementById('lasso-stand-breakdown');
       if (generatedFvsData && generatedFvsData.fvsStandInit.length > 0) {
         const standCounts = {};
@@ -2157,6 +2413,627 @@
       } finally {
         frame.classList.remove('exporting-clean');
       }
+    }
+
+    // -----------------------------------------------------------------------
+    // TOOL 3: A LA CARTE STATISTICAL MODEL BUILDER
+    // -----------------------------------------------------------------------
+    function openModelBuilderModal() {
+      openModal('modal-model');
+      initModelBuilderUI();
+      if (mapPlotRecords.length > 0) {
+        document.getElementById('model-dataset-badge').textContent = `Loaded ${mapPlotRecords.length} plot records from active session.`;
+        runStatisticalModel();
+      } else {
+        document.getElementById('model-dataset-badge').textContent = 'Run Tool 1 first or upload a Stand Summary (.xlsx / .csv) file.';
+      }
+    }
+
+    async function loadSummaryFileForModel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf);
+        const sheetName = wb.SheetNames.includes('GIS_Plot_Master') ? 'GIS_Plot_Master' : wb.SheetNames[0];
+        mapPlotRecords = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+        document.getElementById('model-dataset-badge').textContent = `Loaded ${mapPlotRecords.length} plot records from ${file.name}.`;
+        runStatisticalModel();
+      } catch (err) {
+        updateStatus('model-status', `❌ Error loading spreadsheet: ${err.message}`);
+      }
+    }
+
+    function initModelBuilderUI() {
+      const respSelect = document.getElementById('model-response');
+      if (respSelect.options.length === 0) {
+        for (const v of MODEL_VARIABLES) {
+          if (v.isFactor) continue;
+          const opt = document.createElement('option');
+          opt.value = v.key;
+          opt.textContent = v.label;
+          respSelect.appendChild(opt);
+        }
+        respSelect.value = 'Canopy_Pct';
+      }
+      renderModelPills();
+      syncFocalXDropdown();
+      updateLiveFormulaPreview();
+    }
+
+    function renderModelPills() {
+      const responseKey = document.getElementById('model-response').value;
+      const fixedContainer = document.getElementById('fixed-covariate-pills');
+      const randomContainer = document.getElementById('random-effect-pills');
+
+      fixedContainer.innerHTML = '';
+      for (const v of MODEL_VARIABLES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'var-pill';
+        const isResp = (v.key === responseKey);
+        if (isResp) {
+          selectedFixedCovariates.delete(v.key);
+          btn.disabled = true;
+        }
+        const active = selectedFixedCovariates.has(v.key);
+        if (active) btn.classList.add('active-fixed');
+        btn.textContent = `${active ? '✓' : '+'} ${v.short}`;
+        btn.title = v.label;
+        btn.onclick = () => {
+          if (selectedFixedCovariates.has(v.key)) {
+            selectedFixedCovariates.delete(v.key);
+          } else {
+            selectedFixedCovariates.add(v.key);
+          }
+          onModelConfigChanged();
+        };
+        fixedContainer.appendChild(btn);
+      }
+
+      randomContainer.innerHTML = '';
+      for (const r of RANDOM_GROUP_CANDIDATES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'var-pill';
+        const active = selectedRandomEffects.has(r.key);
+        if (active) btn.classList.add('active-random');
+        btn.textContent = `${active ? '✓' : '+'} (${r.label})`;
+        btn.onclick = () => {
+          if (selectedRandomEffects.has(r.key)) {
+            selectedRandomEffects.delete(r.key);
+          } else {
+            selectedRandomEffects.add(r.key);
+          }
+          onModelConfigChanged();
+        };
+        randomContainer.appendChild(btn);
+      }
+    }
+
+    function syncFocalXDropdown() {
+      const focalSelect = document.getElementById('model-focal-x');
+      const prev = focalSelect.value;
+      focalSelect.innerHTML = '';
+
+      const continuousSelected = [...selectedFixedCovariates]
+        .map(k => MODEL_VARIABLES.find(v => v.key === k))
+        .filter(v => v && !v.isFactor);
+
+      for (const v of continuousSelected) {
+        const opt = document.createElement('option');
+        opt.value = v.key;
+        opt.textContent = v.label;
+        focalSelect.appendChild(opt);
+      }
+
+      if (continuousSelected.some(v => v.key === prev)) {
+        focalSelect.value = prev;
+      } else if (continuousSelected.length > 0) {
+        focalSelect.value = continuousSelected[0].key;
+      }
+    }
+
+    function updateLiveFormulaPreview() {
+      const respKey = document.getElementById('model-response').value;
+      const respObj = MODEL_VARIABLES.find(v => v.key === respKey);
+      const respShort = respObj ? respObj.short : respKey;
+      const link = document.getElementById('model-link').value;
+
+      let lhs = respShort;
+      if (link === 'log') lhs = `log(${respShort} + 0.1)`;
+      else if (link === 'sqrt') lhs = `sqrt(${respShort})`;
+      else if (link === 'logit') lhs = `logit(${respShort} / 100)`;
+
+      const rhsParts = [];
+      for (const k of selectedFixedCovariates) {
+        const vObj = MODEL_VARIABLES.find(v => v.key === k);
+        rhsParts.push(vObj ? vObj.short : k);
+      }
+      for (const rk of selectedRandomEffects) {
+        rhsParts.push(`(1 | ${rk})`);
+      }
+
+      const rhs = rhsParts.length > 0 ? rhsParts.join(' + ') : '1';
+      document.getElementById('live-formula-text').textContent = `${lhs} ~ ${rhs}`;
+    }
+
+    function onModelConfigChanged() {
+      renderModelPills();
+      syncFocalXDropdown();
+      updateLiveFormulaPreview();
+      if (mapPlotRecords.length > 0) {
+        runStatisticalModel();
+      }
+    }
+
+    // --- Linear Algebra Helpers for OLS / Mixed-Effects Solver ---
+    function invertMatrix(M) {
+      const n = M.length;
+      const A = M.map((row, i) => [
+        ...row.map(v => v),
+        ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))
+      ]);
+
+      for (let i = 0; i < n; i++) {
+        let maxRow = i;
+        for (let k = i + 1; k < n; k++) {
+          if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
+        }
+        [A[i], A[maxRow]] = [A[maxRow], A[i]];
+
+        const pivot = A[i][i];
+        if (Math.abs(pivot) < 1e-10) {
+          // Tiny ridge fallback for collinear columns
+          A[i][i] = pivot >= 0 ? 1e-6 : -1e-6;
+        }
+        const div = A[i][i];
+        for (let j = 0; j < 2 * n; j++) A[i][j] /= div;
+
+        for (let k = 0; k < n; k++) {
+          if (k === i) continue;
+          const factor = A[k][i];
+          for (let j = 0; j < 2 * n; j++) {
+            A[k][j] -= factor * A[i][j];
+          }
+        }
+      }
+      return A.map(row => row.slice(n));
+    }
+
+    // Normal CDF approximation for two-tailed p-values
+    function approxTwoTailedP(tStat, df) {
+      const x = Math.abs(tStat);
+      if (!Number.isFinite(x)) return 1;
+      // Welch-Satterthwaite style normal approximation adjusted slightly for small df
+      const z = df > 2 ? x * Math.sqrt(df / (df + 1.5)) : x * 0.85;
+      const t = 1 / (1 + 0.2316419 * z);
+      const d = 0.3989423 * Math.exp((-z * z) / 2);
+      const prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+      return Math.min(1, Math.max(0.0001, 2 * prob));
+    }
+
+    function transformResponse(yRaw, link) {
+      if (link === 'log') return Math.log(Math.max(0, yRaw) + 0.1);
+      if (link === 'sqrt') return Math.sqrt(Math.max(0, yRaw));
+      if (link === 'logit') {
+        const p = Math.min(0.995, Math.max(0.005, yRaw / 100));
+        return Math.log(p / (1 - p));
+      }
+      return yRaw;
+    }
+
+    function backTransformResponse(eta, link) {
+      if (link === 'log') return Math.max(0, Math.exp(eta) - 0.1);
+      if (link === 'sqrt') return Math.pow(Math.max(0, eta), 2);
+      if (link === 'logit') {
+        const clamped = Math.max(-12, Math.min(12, eta));
+        return (100 * Math.exp(clamped)) / (1 + Math.exp(clamped));
+      }
+      return eta;
+    }
+
+    function runStatisticalModel() {
+      if (mapPlotRecords.length === 0) {
+        updateStatus('model-status', '⚠️ Load plot data from Tool 1 or upload a summary spreadsheet first.');
+        return;
+      }
+
+      const respKey = document.getElementById('model-response').value;
+      const link = document.getElementById('model-link').value;
+      const standardize = document.getElementById('model-standardize').checked;
+      const showCi = document.getElementById('model-show-ci').checked;
+
+      // Filter complete cases for selected response & predictors
+      const activeFixed = [...selectedFixedCovariates];
+      const activeRandom = [...selectedRandomEffects];
+
+      const cleanRows = mapPlotRecords.filter(r => {
+        if (r[respKey] === '' || r[respKey] === null || r[respKey] === undefined) return false;
+        const yVal = parseFloat(r[respKey]);
+        if (!Number.isFinite(yVal)) return false;
+
+        for (const fk of activeFixed) {
+          const vMeta = MODEL_VARIABLES.find(v => v.key === fk);
+          if (vMeta && vMeta.isFactor) {
+            if (!r[fk]) return false;
+          } else {
+            const xVal = parseFloat(r[fk]);
+            if (!Number.isFinite(xVal)) return false;
+          }
+        }
+        return true;
+      });
+
+      if (cleanRows.length < 4) {
+        updateStatus('model-status', `⚠️ Need at least 4 complete plot observations (found ${cleanRows.length}).`);
+        return;
+      }
+
+      const n = cleanRows.length;
+      const yVec = cleanRows.map(r => transformResponse(parseFloat(r[respKey]), link));
+
+      // Build design matrix X (Intercept + continuous covariates + dummy variables for categorical factors)
+      const colSpecs = [{ name: '(Intercept)', key: null, isIntercept: true, mean: 0, sd: 1 }];
+      const xStats = {};
+
+      for (const fk of activeFixed) {
+        const vMeta = MODEL_VARIABLES.find(v => v.key === fk);
+        if (vMeta && vMeta.isFactor) {
+          const levels = [...new Set(cleanRows.map(r => String(r[fk])))].sort();
+          for (let i = 1; i < levels.length; i++) {
+            colSpecs.push({
+              name: `${vMeta.short}[${levels[i]}]`,
+              key: fk,
+              factorLevel: levels[i],
+              isFactor: true
+            });
+          }
+        } else {
+          const vals = cleanRows.map(r => parseFloat(r[fk]));
+          const mean = vals.reduce((a, b) => a + b, 0) / n;
+          const variance = vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / Math.max(1, n - 1);
+          const sd = Math.sqrt(variance) || 1;
+          xStats[fk] = { mean, sd, min: Math.min(...vals), max: Math.max(...vals) };
+          colSpecs.push({
+            name: vMeta ? vMeta.short : fk,
+            key: fk,
+            isFactor: false,
+            mean,
+            sd
+          });
+        }
+      }
+
+      const X = cleanRows.map(r => {
+        return colSpecs.map(spec => {
+          if (spec.isIntercept) return 1;
+          if (spec.isFactor) return String(r[spec.key]) === spec.factorLevel ? 1 : 0;
+          const raw = parseFloat(r[spec.key]);
+          return standardize ? (raw - spec.mean) / spec.sd : raw;
+        });
+      });
+
+      const p = colSpecs.length;
+      if (n <= p) {
+        updateStatus('model-status', `⚠️ Too many parameters (${p}) for ${n} observations. Remove a covariate.`);
+        return;
+      }
+
+      // Compute X'X and X'y
+      const XtX = Array.from({ length: p }, () => Array(p).fill(0));
+      const Xty = Array(p).fill(0);
+
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < p; j++) {
+          Xty[j] += X[i][j] * yVec[i];
+          for (let k = 0; k < p; k++) {
+            XtX[j][k] += X[i][j] * X[i][k];
+          }
+        }
+      }
+
+      const XtXInv = invertMatrix(XtX);
+      const beta = XtXInv.map(row => row.reduce((sum, val, idx) => sum + val * Xty[idx], 0));
+
+      // Fixed-effects predictions & residuals
+      const yHatFixed = X.map(row => row.reduce((sum, val, idx) => sum + val * beta[idx], 0));
+      let residuals = yVec.map((y, i) => y - yHatFixed[i]);
+
+      // Random Intercept Estimation (Empirical Bayes / Henderson shrinkage per grouping factor)
+      let randomVariance = 0;
+      let yHatTotal = [...yHatFixed];
+      const randomNotes = [];
+
+      if (activeRandom.length > 0) {
+        for (const rk of activeRandom) {
+          const groups = {};
+          cleanRows.forEach((r, idx) => {
+            const gVal = String(r[rk] || 'Unknown');
+            (groups[gVal] = groups[gVal] || []).push(idx);
+          });
+
+          const groupKeys = Object.keys(groups);
+          if (groupKeys.length > 1) {
+            const resMeanSq = residuals.reduce((s, e) => s + e * e, 0) / Math.max(1, n - p);
+            const groupMeans = groupKeys.map(g => {
+              const idxs = groups[g];
+              return idxs.reduce((s, i) => s + residuals[i], 0) / idxs.length;
+            });
+            const betweenVar = groupMeans.reduce((s, m) => s + m * m, 0) / Math.max(1, groupKeys.length - 1);
+            const tau2 = Math.max(0, betweenVar - resMeanSq / (n / groupKeys.length));
+            randomVariance += tau2;
+
+            for (const g of groupKeys) {
+              const idxs = groups[g];
+              const gMean = idxs.reduce((s, i) => s + residuals[i], 0) / idxs.length;
+              const shrinkage = tau2 > 0 ? tau2 / (tau2 + resMeanSq / idxs.length) : 0;
+              const blup = shrinkage * gMean;
+              for (const i of idxs) {
+                yHatTotal[i] += blup;
+                residuals[i] -= blup;
+              }
+            }
+            randomNotes.push(`${rk}: ${groupKeys.length} groups, SD=${round(Math.sqrt(tau2), 3)}`);
+          } else {
+            randomNotes.push(`${rk}: 1 group (assign multiple stands in Tool 1 for group variance)`);
+          }
+        }
+      }
+
+      const df = Math.max(1, n - p);
+      const rss = residuals.reduce((s, e) => s + e * e, 0);
+      const sigma2 = rss / df;
+      const rmse = Math.sqrt(rss / n);
+
+      const yMean = yVec.reduce((a, b) => a + b, 0) / n;
+      const tss = yVec.reduce((s, y) => s + Math.pow(y - yMean, 2), 0) || 1;
+      const fixedVar = yHatFixed.reduce((s, yh) => s + Math.pow(yh - yMean, 2), 0) / n;
+      const marginalR2 = Math.min(0.999, Math.max(0, fixedVar / (fixedVar + randomVariance + sigma2)));
+      const conditionalR2 = Math.min(0.999, Math.max(marginalR2, (fixedVar + randomVariance) / (fixedVar + randomVariance + sigma2)));
+      const aic = n * Math.log(Math.max(1e-9, rss / n)) + 2 * (p + activeRandom.length + 1);
+
+      // Populate coefficient table
+      const tbody = document.getElementById('model-coef-tbody');
+      tbody.innerHTML = '';
+      colSpecs.forEach((spec, idx) => {
+        const est = beta[idx];
+        const se = Math.sqrt(Math.max(1e-12, XtXInv[idx][idx] * sigma2));
+        const tVal = est / se;
+        const pVal = approxTwoTailedP(tVal, df);
+        const sigStars = pVal < 0.001 ? '***' : pVal < 0.01 ? '**' : pVal < 0.05 ? '*' : pVal < 0.1 ? '.' : '';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><code>${spec.name}</code></td>
+          <td>${round(est, 4)}</td>
+          <td>${round(se, 4)}</td>
+          <td>${round(tVal, 2)}</td>
+          <td>${pVal < 0.001 ? '&lt; 0.001' : round(pVal, 3)} <strong>${sigStars}</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Fit metrics bar
+      let metricsHtml = `<span><strong>n:</strong> ${n}</span> · <span><strong>Marginal R²:</strong> ${round(marginalR2, 3)}</span>`;
+      if (activeRandom.length > 0) {
+        metricsHtml += ` · <span><strong>Conditional R²:</strong> ${round(conditionalR2, 3)}</span>`;
+      }
+      metricsHtml += ` · <span><strong>RMSE (link):</strong> ${round(rmse, 3)}</span> · <span><strong>AIC:</strong> ${round(aic, 1)}</span>`;
+      document.getElementById('model-fit-metrics').innerHTML = metricsHtml;
+
+      if (randomNotes.length > 0) {
+        updateStatus('model-status', `ℹ️ Random Effects → ${randomNotes.join(' | ')}`);
+      } else {
+        document.getElementById('model-status').style.display = 'none';
+      }
+
+      drawBackTransformedPredictionPlot({
+        cleanRows,
+        respKey,
+        link,
+        standardize,
+        showCi,
+        colSpecs,
+        beta,
+        XtXInv,
+        sigma2,
+        xStats
+      });
+    }
+
+    function drawBackTransformedPredictionPlot(ctxData) {
+      const canvas = document.getElementById('model-prediction-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      const focalKey = document.getElementById('model-focal-x').value;
+      const respMeta = MODEL_VARIABLES.find(v => v.key === ctxData.respKey);
+      const focalMeta = MODEL_VARIABLES.find(v => v.key === focalKey);
+
+      const pad = { top: 34, right: 24, bottom: 46, left: 62 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      if (!focalKey || !ctxData.xStats[focalKey]) {
+        ctx.fillStyle = '#4b5563';
+        ctx.font = '14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Select at least one continuous covariate pill to render the partial-effect curve.', W / 2, H / 2);
+        return;
+      }
+
+      const { min: xMinRaw, max: xMaxRaw } = ctxData.xStats[focalKey];
+      const xSpan = xMaxRaw > xMinRaw ? (xMaxRaw - xMinRaw) : 1;
+      const xStart = xMinRaw - xSpan * 0.04;
+      const xEnd = xMaxRaw + xSpan * 0.04;
+
+      // Generate 60 prediction points across focal X, holding all other covariates at their mean (0 if standardized)
+      const gridN = 60;
+      const curvePts = [];
+      for (let g = 0; g <= gridN; g++) {
+        const xVal = xStart + ((xEnd - xStart) * g) / gridN;
+        const xRow = ctxData.colSpecs.map(spec => {
+          if (spec.isIntercept) return 1;
+          if (spec.isFactor) return 0; // reference stand level
+          if (spec.key === focalKey) {
+            return ctxData.standardize ? (xVal - spec.mean) / spec.sd : xVal;
+          }
+          return ctxData.standardize ? 0 : spec.mean;
+        });
+
+        const eta = xRow.reduce((sum, val, idx) => sum + val * ctxData.beta[idx], 0);
+        // Variance of prediction: x' * (X'X)^-1 * x * sigma^2
+        let predVar = 0;
+        for (let j = 0; j < xRow.length; j++) {
+          for (let k = 0; k < xRow.length; k++) {
+            predVar += xRow[j] * ctxData.XtXInv[j][k] * xRow[k];
+          }
+        }
+        const seFit = Math.sqrt(Math.max(0, predVar * ctxData.sigma2));
+
+        const yPred = backTransformResponse(eta, ctxData.link);
+        const yLow = backTransformResponse(eta - 1.96 * seFit, ctxData.link);
+        const yHigh = backTransformResponse(eta + 1.96 * seFit, ctxData.link);
+
+        curvePts.push({ x: xVal, y: yPred, low: yLow, high: yHigh });
+      }
+
+      const obsPts = ctxData.cleanRows.map(r => ({
+        x: parseFloat(r[focalKey]),
+        y: parseFloat(r[ctxData.respKey])
+      }));
+
+      const allY = [
+        ...obsPts.map(p => p.y),
+        ...curvePts.map(p => p.y),
+        ...(ctxData.showCi ? curvePts.map(p => p.high) : []),
+        ...(ctxData.showCi ? curvePts.map(p => p.low) : [])
+      ].filter(v => Number.isFinite(v));
+
+      let yMin = Math.min(...allY);
+      let yMax = Math.max(...allY);
+      if (yMax <= yMin) yMax = yMin + 1;
+      const yPad = (yMax - yMin) * 0.08;
+      yMin = Math.max(0, yMin - yPad);
+      yMax = yMax + yPad;
+
+      const toPxX = (x) => pad.left + ((x - xStart) / (xEnd - xStart)) * plotW;
+      const toPxY = (y) => pad.top + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+
+      // Gridlines & Axes
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.lineWidth = 1;
+      ctx.font = '11px monospace';
+      ctx.fillStyle = '#374151';
+
+      const yTicks = 5;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= yTicks; i++) {
+        const yVal = yMin + ((yMax - yMin) * i) / yTicks;
+        const py = toPxY(yVal);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(pad.left + plotW, py);
+        ctx.stroke();
+        ctx.fillText(round(yVal, 1), pad.left - 8, py);
+      }
+
+      const xTicks = 5;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i <= xTicks; i++) {
+        const xVal = xStart + ((xEnd - xStart) * i) / xTicks;
+        const px = toPxX(xVal);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+        ctx.fillText(round(xVal, 1), px, pad.top + plotH + 6);
+      }
+
+      // 95% Confidence Band (back-transformed)
+      if (ctxData.showCi) {
+        ctx.beginPath();
+        curvePts.forEach((pt, idx) => {
+          const px = toPxX(pt.x);
+          const py = toPxY(pt.high);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        for (let idx = curvePts.length - 1; idx >= 0; idx--) {
+          const pt = curvePts[idx];
+          ctx.lineTo(toPxX(pt.x), toPxY(pt.low));
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(46, 111, 64, 0.18)';
+        ctx.fill();
+      }
+
+      // Observed Plot Data Points
+      for (const pt of obsPts) {
+        ctx.beginPath();
+        ctx.arc(toPxX(pt.x), toPxY(pt.y), 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(28, 30, 29, 0.72)';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Back-Transformed Fitted Curve
+      ctx.beginPath();
+      curvePts.forEach((pt, idx) => {
+        const px = toPxX(pt.x);
+        const py = toPxY(pt.y);
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.strokeStyle = '#1d7849';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Axis Frame & Labels
+      ctx.strokeStyle = '#1f2937';
+      ctx.lineWidth = 1.25;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(focalMeta ? focalMeta.label : focalKey, pad.left + plotW / 2, H - 18);
+
+      ctx.save();
+      ctx.translate(16, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(respMeta ? respMeta.label : ctxData.respKey, 0, 0);
+      ctx.restore();
+
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      const linkBadge = ctxData.link === 'identity' ? 'Linear Fit' : `Back-Transformed (${ctxData.link})`;
+      ctx.fillText(`Partial Effect Prediction (${linkBadge} · Other Covariates at Mean)`, pad.left, 10);
+    }
+
+    function exportModelPlotPng() {
+      const canvas = document.getElementById('model-prediction-canvas');
+      const respKey = document.getElementById('model-response').value;
+      const focalKey = document.getElementById('model-focal-x').value;
+      const timestamp = new Date().toISOString().split('T')[0];
+      const link = document.createElement('a');
+      link.download = `LittleValley_Model_${respKey}_vs_${focalKey}_${timestamp}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
     }
   </script>
 
